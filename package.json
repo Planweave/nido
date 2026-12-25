@@ -1,0 +1,38 @@
+{
+  "name": "hive-workspace",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p packages/core --noEmit",
+    "connect:build": "node packages/daemon/build.mjs",
+    "connect": "pnpm connect:build && node dist/connect/app/daemon/main.js",
+    "connect:test": "pnpm connect:build && node --test packages/daemon/test/*.check.mjs",
+    "connect:browser": "pnpm connect:build && node packages/daemon/test/browser.mjs",
+    "connect:smoke": "pnpm connect:build && node packages/daemon/test/smoke.mjs",
+    "mac:build": "node packages/mac/build.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "0.28.2",
+    "ssh2": "^1.17.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "dependencies": {
+    "@a2ui/lit": "0.17.3",
+    "@a2ui/markdown-it": "0.2.7",
+    "@a2ui/web_core": "0.19.1",
+    "@ai-sdk/anthropic": "4.0.128",
+    "@ai-sdk/google": "4.0.149",
+    "@ai-sdk/openai": "4.0.144",
+    "@ai-sdk/openai-compatible": "3.0.112",
+    "ai": "7.1.20",
+    "jose": "^6.3.1",
+    "lit": "3.3.3"
+  }
+}

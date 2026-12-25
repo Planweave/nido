@@ -1,0 +1,281 @@
+{
+  "catalogId": "hive:task-v1",
+  "protocolVersion": "1.0",
+  "components": {
+    "HiveStep": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "editable": {
+          "const": true
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    "HiveDiff": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 160000
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    "HiveTable": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "required": [
+        "rows"
+      ]
+    },
+    "HiveTask": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "edit",
+            "inspect",
+            "read"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "attention": {
+          "type": "boolean"
+        },
+        "live": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "maxLength": 500 },
+            "note": { "type": "string", "maxLength": 600 },
+            "startedAt": { "type": "string", "maxLength": 40 }
+          },
+          "required": ["name", "note", "startedAt"]
+        }
+      },
+      "required": [
+        "mode",
+        "title",
+        "detail",
+        "status",
+        "attention"
+      ]
+    },
+    "HiveOptions": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "multiple": {
+          "type": "boolean"
+        },
+        "review": {
+          "const": true
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "question": {
+                "type": "string",
+                "maxLength": 8000
+              },
+              "choices": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              },
+              "multiple": {
+                "type": "boolean"
+              },
+              "recommended": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 19
+              }
+            },
+            "required": [
+              "question",
+              "choices",
+              "multiple",
+              "recommended"
+            ]
+          }
+        }
+      },
+      "required": [
+        "question",
+        "choices",
+        "multiple"
+      ]
+    },
+    "HiveLog": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "status": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 600
+              },
+              "tokens": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "input": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "cached": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "output": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "startedAt": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "endedAt": {
+                "type": "string",
+                "maxLength": 40
+              }
+            },
+            "required": [
+              "name",
+              "status",
+              "note",
+              "tokens"
+            ]
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "HiveIssue": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "interactive": {
+          "type": "boolean"
+        },
+        "feedback": {
+          "const": true
+        }
+      },
+      "required": [
+        "title",
+        "detail",
+        "interactive"
+      ]
+    },
+    "HiveResult": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "interactive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "title",
+        "detail",
+        "interactive"
+      ]
+    }
+  }
+}
