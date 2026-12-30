@@ -73,8 +73,11 @@ jobs:
           if [ "$RUNNER_OS" = macOS ]; then
             ditto -c -k --sequesterRsrc --keepParent Nido-darwin-*/Nido.app "../../nido-macos-$arch.zip"
           elif [ "$RUNNER_OS" = Windows ]; then
-            # Use the bash variable: bash expands $env: under set -u and fails.
-            powershell -NoProfile -Command "Compress-Archive -Path 'Nido-win32-x64' -DestinationPath '../../nido-windows-$arch.zip'"
+            # bsdtar writes standard forward-slash zip entries. PowerShell's
+            # Compress-Archive writes backslashes, which non-Windows unzip tools
+            # treat as part of the file name instead of directories.
+            win_tar=$(cygpath -u "$SYSTEMROOT/System32/tar.exe")
+            "$win_tar" -a -cf "../../nido-windows-$arch.zip" Nido-win32-x64
           else
             zip -qr "../../nido-linux-$arch.zip" Nido-linux-x64
           fi
