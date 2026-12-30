@@ -18,7 +18,7 @@ copyFileSync(process.execPath,join(dir,'bin',win?'node.exe':'node'))
 const license=[join(dirname(process.execPath),'LICENSE'),resolve(dirname(process.execPath),'../LICENSE'),join(dirname(process.execPath),'LICENSE.txt')].find(existsSync)
 if(!license)throw Error('未找到 Node.js LICENSE，请使用官方 Node.js 发行包')
 copyFileSync(license,join(dir,'bin','LICENSE'))
-writeFileSync(join(dir,'package.json'),JSON.stringify({name:'nido',productName:'Nido',main:'main.mjs',type:'module',version:'0.2.0'}))
+writeFileSync(join(dir,'package.json'),JSON.stringify({name:'nido',productName:'Nido',main:'main.mjs',type:'module',version:'0.3.0'}))
 if(mac)execFileSync('swiftc',['-O','packages/electron/keychain.swift','-o',join(dir,'keychain')],{stdio:'inherit'})
 if(mode==='start'){
   const child=spawn(tools('electron'),[dir],{stdio:'inherit'})

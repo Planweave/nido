@@ -67,14 +67,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # tr instead of ${VAR,,}: the macOS runner may still ship bash 3.2.
+          arch=$(printf '%s' "$RUNNER_ARCH" | tr 'A-Z' 'a-z')
           cd dist/electron/release
           if [ "$RUNNER_OS" = macOS ]; then
-            ditto -c -k --sequesterRsrc --keepParent Nido-darwin-*/Nido.app "../../nido-macos-$RUNNER_ARCH.zip"
+            ditto -c -k --sequesterRsrc --keepParent Nido-darwin-*/Nido.app "../../nido-macos-$arch.zip"
           elif [ "$RUNNER_OS" = Windows ]; then
             # Use the bash variable: bash expands $env: under set -u and fails.
-            powershell -NoProfile -Command "Compress-Archive -Path 'Nido-win32-x64' -DestinationPath '../../nido-windows-$RUNNER_ARCH.zip'"
+            powershell -NoProfile -Command "Compress-Archive -Path 'Nido-win32-x64' -DestinationPath '../../nido-windows-$arch.zip'"
           else
-            zip -qr "../../nido-linux-$RUNNER_ARCH.zip" Nido-linux-x64
+            zip -qr "../../nido-linux-$arch.zip" Nido-linux-x64
           fi
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
@@ -85,3 +87,42 @@ jobs:
           # Three Electron builds are a few hundred MB; the free storage allowance
           # is shared with Packages, so artifacts expire quickly.
           retention-days: 3
+
+  # A version tag turns the same three zips into a Release. Release assets have
+  # stable public URLs, no login requirement and no artifact storage quota.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: desktop
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist/packages
+      - name: Publish unsigned desktop packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          shopt -s globstar nullglob
+          files=(dist/packages/**/*.zip)
+          [ "${#files[@]}" -eq 3 ]
+          notes=$(cat <<'EOF'
+          三个平台均为未签名包：macOS 为 ad-hoc 签名，Windows 无 Authenticode 签名，首次打开需要手动放行。
+
+          - nido-macos-arm64.zip：macOS Apple Silicon
+          - nido-windows-x64.zip：Windows x64
+          - nido-linux-x64.zip：Linux x64
+
+          手动运行 CI 只生成 3 天有效的 Actions 附件；推送 v* 标签才会发布到这里。
+          EOF
+          )
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" \
+              --title "Nido ${TAG#v}" --notes "$notes" --verify-tag
+          fi
