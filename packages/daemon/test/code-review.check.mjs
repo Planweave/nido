@@ -9,7 +9,8 @@ import {randomUUID} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
 import {CodeRuns} from '../../../dist/connect/app/daemon/code-runs.js'
 
-test('offline editor must pass independent tests; returning, rechecking and drift never accept stale evidence',async t=>{
+// CodeRuns verifies in a macOS seatbelt sandbox; elsewhere it reports UNVERIFIED by design.
+test('offline editor must pass independent tests; returning, rechecking and drift never accept stale evidence',{skip:process.platform!=='darwin'},async t=>{
   const home=mkdtempSync(join(tmpdir(),'hive-code-test-'))
   const repo=join(home,'source'); mkdirSync(repo)
   const git=(...args)=>execFileSync('git',args,{cwd:repo,encoding:'utf8'}).trim()
