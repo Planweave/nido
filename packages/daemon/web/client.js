@@ -22,6 +22,8 @@ export function client(post, source, capabilities = []) {
     readFolder: (folder) => post('readFolder', { folder }),
     list: () => post('list'),
     drafts: () => post('drafts'),
+    draftParents: () => post('draftParents'),
+    draftLifecycle: meta => post('draftLifecycle', { meta }),
     plan: (text, meta) => authorize(post,'plan', { text, meta }),
     revise: (text, meta) => authorize(post,'revise', { text, meta }),
     retryValidation: (planId, meta) => authorize(post,'retryValidation', { planId, meta }),
@@ -64,8 +66,9 @@ async function start(host) {
     }
     return value
   }
-  const { source, capabilities } = await post('info')
+  const { source, capabilities, codeAvailable } = await post('info')
   window.hiveService = client(post, source, capabilities)
+  window.hiveService.codeAvailable = codeAvailable
   window.__hiveDesktop = mountDesktop(host, window.hiveService)
 }
 if (typeof document !== 'undefined') {

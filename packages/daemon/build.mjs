@@ -9,7 +9,7 @@ const out = 'dist/connect/app'
 rmSync(stage, { recursive: true, force: true })
 rmSync(out, { recursive: true, force: true })
 stageSources(stage)
-execFileSync('pnpm', ['exec', 'tsc', '-p', 'packages/daemon/tsconfig.json'], { stdio: 'inherit' })
+execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'packages/daemon/tsconfig.json'], { stdio: 'inherit' })
 await copyAssets(out)
 
 // Fixed offline verifier. Never resolve a compiler executable from the inspected repo.

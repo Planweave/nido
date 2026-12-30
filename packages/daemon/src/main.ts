@@ -22,11 +22,17 @@ const directory = desktop
     : join(root, '.hive-simulation')
 mkdirSync(directory, { recursive: true, mode: 0o700 })
 const info = lstatSync(directory)
-check(info.isDirectory() && info.uid === process.getuid?.() && !(info.mode & 0o077), '模拟目录须为本人专用')
+// Windows inherits the private profile ACL; POSIX mode and UID are not meaningful there.
+check(info.isDirectory() && (process.platform === 'win32' ||
+  (info.uid === process.getuid?.() && !(info.mode & 0o077))), '数据目录须为本人专用')
 const pending = new Map<string,(value:string)=>void>()
 if (desktop) createInterface({input:process.stdin}).on('line',line=>{
   try {
-    const {requestId,value}=JSON.parse(line)
+    const {requestId,value,type}=JSON.parse(line)
+    if (type === 'lifecycle' && typeof requestId === 'string') {
+      console.log('HIVE_LIFECYCLE ' + JSON.stringify({requestId,warn:needsWarning()}))
+      return
+    }
     pending.get(requestId)?.(typeof value==='string'?value:'')
   } catch { /* Ignore incomplete bridge replies. */ }
 })
@@ -48,7 +54,7 @@ const service = new Service(directory, async()=>{throw Error('MODEL_REQUIRED')},
     return value
   }}),
 })
-const { url, token, close } = await listen(service, undefined, desktop ? Number(args[2]) : 0)
+const { url, token, close, needsWarning } = await listen(service, undefined, desktop ? Number(args[2]) : 0)
 const file = join(directory, 'daemon.json')
 const tmp = file + '.' + process.pid
 writeFileSync(tmp, JSON.stringify({ url, token }), { mode: 0o600, flag: 'wx' })

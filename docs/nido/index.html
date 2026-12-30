@@ -1,0 +1,136 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Nido · 精灵与主题</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f9;color:#222331;font:14px system-ui}main{max-width:1080px;margin:auto;padding:32px 24px}header,nav,section,article,.row,footer{display:flex;align-items:center;gap:14px}header,footer{justify-content:space-between}h1{font:bold 38px Arial;letter-spacing:-2px;margin:0}small,footer{color:#686978;font-size:12px}button,label{border:1px solid #dedee7;background:white;color:inherit;cursor:pointer;padding:10px 14px;border-radius:14px;font:inherit}nav{margin:22px 0;flex-wrap:wrap;gap:9px}nav button,label{display:flex;align-items:center;gap:8px}i{display:inline-block;width:18px;height:18px;border-radius:50%}button[aria-pressed=true]{border-color:currentColor;box-shadow:0 0 0 1px}input{width:24px;height:21px;border:0;padding:0}section,article{background:white;border-radius:24px;overflow:hidden}aside{width:31%;background:var(--wash);text-align:center;padding:38px 0;align-self:stretch}svg{fill:var(--sprite);vertical-align:middle}aside svg{width:160px}strong{display:block;font-size:24px;margin:10px}article{flex:1;display:block;padding:28px}h2{margin:0 auto 0 0;font-size:20px}.action{background:var(--ink);color:white;padding:9px 15px;border-radius:10px}.row{margin-bottom:16px}.task{display:grid;grid-template-columns:42% 1fr;align-items:center;border-top:1px solid #eee;height:50px;font-size:13px}.track{background:repeating-linear-gradient(90deg,#eaeaf2 0 1px,transparent 1px 20%);padding:12px 0}.bar{height:13px;background:var(--sprite);border-radius:8px}.states{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.states button{border-radius:20px;padding:16px 0;border-color:transparent}.states button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.states svg{width:90px;display:block;margin:0 auto 10px}footer{flex-wrap:wrap}.moving aside svg.play{animation:pop .35s ease-out}@keyframes pop{50%{transform:translateY(-6px) scale(.93,1.06)}}@media(prefers-reduced-motion:reduce){aside svg.play{animation:none}}@media(max-width:740px){section{display:block}aside{width:100%;padding:15px}aside svg{width:95px}article{padding:14px}.states{grid-template-columns:1fr 1fr}.task{grid-template-columns:60% 1fr}main{padding:16px}.row{gap:6px}}
+
+.sleep{transform-origin:50px 78px}
+/* One task moves through the queue every 1.73 seconds. */
+.busy{transform-origin:50px 44px}
+.ticket{transform:translate(50px,76px)}
+.ticket:nth-child(2){transform:translate(17px,71px) rotate(-10deg) scale(.72);opacity:.52}
+.ticket:nth-child(3){transform:translate(83px,71px) rotate(10deg) scale(.72);opacity:.52}
+.moving .ticket{animation:queue 5.2s cubic-bezier(.4,0,.2,1) infinite}
+.moving .ticket:nth-child(2){animation-delay:-3.466667s}
+.moving .ticket:nth-child(3){animation-delay:-1.733333s}
+.moving .busy{animation:focus 1.733333s ease-in-out infinite}
+.moving .gaze{animation:read 1.733333s ease-in-out infinite}
+.moving .check{animation:done 1.733333s ease-in-out infinite}
+@keyframes queue{
+  0%,22%,100%{transform:translate(50px,76px);opacity:1}
+  33.333%,55%{transform:translate(83px,71px) rotate(10deg) scale(.72);opacity:.52}
+  60%{transform:translate(92px,61px) rotate(16deg) scale(.4);opacity:0}
+  61%{transform:translate(8px,79px) rotate(-16deg) scale(.4);opacity:0}
+  66.667%,89%{transform:translate(17px,71px) rotate(-10deg) scale(.72);opacity:.52}
+}
+@keyframes focus{
+  0%,100%{transform:translateY(0)}
+  32%{transform:translateY(4px) rotate(3deg)}
+  57%{transform:translate(2px,-2px) rotate(6deg)}
+  81%{transform:translate(-5px,0) rotate(-8deg)}
+}
+@keyframes read{
+  0%,100%{transform:translateY(3px)}
+  54%{transform:translate(6px,3px)}
+  78%{transform:translate(-7px,2px)}
+}
+.check{stroke-dasharray:1}
+@keyframes done{
+  0%,15%{stroke-dashoffset:1}
+  37%,66%{stroke-dashoffset:0;opacity:1}
+  73%,100%{opacity:0}
+}
+.moving .zzz{animation:dream 2.6s ease-in-out infinite}
+@keyframes dream{0%,100%{opacity:.15;transform:translateY(2px)}45%,75%{opacity:1;transform:translateY(-3px)}}
+
+  .moving .sleep{animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1,.9)}48%{transform:scale(.96,1.05)}}
+.moving .idle-eyes{transform-origin:50px 44px;animation:idle-blink 5.2s ease-in-out infinite}
+@keyframes idle-blink{
+  0%,26%,31%,85%,90%,100%{transform:scale(1)}
+  28%,28.6%,87%,87.6%{transform:scale(1.34,.16)}
+}
+</style>
+<main><header><h1>Nido</h1><small>精灵与主题　/　交互概念稿</small></header><nav></nav>
+<section><aside></aside><article><div class=row><h2>全部计划</h2><span class=action>＋ 新建计划</span></div>
+<div class=row><b style="color:var(--ink);background:var(--wash);padding:6px 12px;border-radius:10px">时间轴</b><small>列表　　看板</small></div><div id=tasks></div></article></section>
+<div class=states></div><footer><span id=colors></span><button id=motion></button><button id=cycle>▷ 轮播状态</button></footer>
+<p><small>布局参考 Hive 第 6 轮画板，任务和进度均为模拟数据。选择形态可预览状态，点击自选色可调整精灵和界面。仅本页预览。</small></p></main>
+<script>
+const $=s=>document.querySelector(s), themes=[['鸢尾紫','#9685FF'],['晴空蓝','#529EFF'],['薄荷青','#41CDB1'],['杏桃橙','#FF9967'],['莓果粉','#FA83AC'],['青绿原色','#0A776C']]
+const forms=[
+['常态','M9 81V22C9 9 26 7 31 21C59 4 91 20 91 54V81Q91 90 82 90H71Q63 90 63 81V76A13 13 0 0 0 37 76V81Q37 90 28 90H18Q9 90 9 81Z',50,44],
+['工作','M46 93C-8 65 12 15 54 18Q78 21 79 9C82 0 98 28 85 55C79 69 62 70 57 86Q54 96 46 93Z',46,48],
+['休息','M16 78C-4 78 4 29 33 29Q56 28 62 50C78 33 99 52 96 69Q95 78 82 78Z',34,55],
+['思考','M12 72C12 40 41 45 60 32C92 12 101 62 70 80C44 97 12 94 12 72ZM54 12A8 8 0 1 1 38 12A8 8 0 1 1 54 12',49,59]]
+function icon([name,d,x,y]){return '<svg viewBox="0 0 100 100" aria-label="'+name+'"><path d="'+d+'"/><path class="idle-eyes" stroke="black" stroke-width="6" stroke-linecap="round" d="M'+(x-7)+' '+(y-5)+'v10m14 -10v10"/></svg>'}
+let state=0,timer
+function animatedIcon(n){
+  if(!n)return icon(forms[0])
+  const [name,d,x,y]=forms[n]
+  const eyes='<path fill="none" stroke="black" stroke-width="6" stroke-linecap="round" d="M'+(x-7)+' '+(y-5)+'v10m14 -10v10"/>'
+  let body=''
+  if(n===1){
+    const ticket='<g class="ticket"><rect x="-16" y="-11" width="32" height="22" rx="6" fill="var(--ink)" stroke="var(--wash)" stroke-width="2"/></g>'
+    body=`<g class="busy"><g transform="translate(14 -1) scale(.74)">
+      <path d="${d}"/><g class="gaze">${eyes}</g>
+    </g></g>
+    <g>${ticket.repeat(3)}</g>
+    <path class="check" d="M44 76l4 4 8-8" pathLength="1" fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`
+  }
+  if(n===2){
+    const zzz=[[55,27,.55],[66,18,.8],[80,6,1.1]].map(([x,y,size],i)=>
+      `<g transform="translate(${x} ${y}) scale(${size})"><path class="zzz" style="animation-delay:${i*.38-1.4}s" d="M0 0H10L0 11H10" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('')
+    body=`${zzz}<g class="sleep"><path d="${d}"/><path fill="none" stroke="black" stroke-width="3.8" stroke-linecap="round" d="M21 55q4 5 9 0M38 55q4 5 9 0"/></g>`
+  }
+  if(n===3){
+    // Keep the tip on the same curve as it travels. The tail follows later.
+    const stream=(attr,values)=>moving
+      ?`<animate attributeName="${attr}" values="${values.join(';')}" dur="5.2s" repeatCount="indefinite"/>`:''
+    const frames=Array.from({length:131},(_,i)=>{
+      const t=Math.min(i,130-i)*.04
+      const ease=(a,b)=>{
+        const u=Math.max(0,Math.min(1,(t-a)/(b-a)))
+        return u*u*(3-2*u)
+      }
+      const tail=ease(.63,1.78), tip=ease(.32,1.81)
+      const merge=ease(.26,1.14), drop=ease(1.32,1.98)
+      const width=42-22*ease(.32,1.67)
+      return {
+        path:`M${32+18*tail} ${69-8*tail} C${45+5*tail} ${69-20*tail} 74 48 74 33 C74 12 31 11 26 33`,
+        length:`${36+75*tip-7*tail} 180`,width,
+        x:46+20*merge,y:12+18*merge,r:8*(1-ease(.88,1.16)),
+        dotY:61+26*drop,dotR:9*ease(1.3,1.8),face:1-ease(.38,.79)
+      }
+    })
+    const flow=(attr,key)=>stream(attr,frames.map(f=>f[key]))
+    body=`<path d="${frames[0].path}" fill="none" stroke="var(--sprite)" stroke-width="42"
+        stroke-linecap="round" stroke-dasharray="36 180">
+        ${flow('d','path')}${flow('stroke-dasharray','length')}${flow('stroke-width','width')}
+      </path>
+      <circle cx="46" cy="12" r="8">${flow('cx','x')}${flow('cy','y')}${flow('r','r')}</circle>
+      <circle cx="50" cy="61" r="0">${flow('cy','dotY')}${flow('r','dotR')}</circle>
+      <g>${flow('opacity','face')}${eyes}</g>`
+  }
+  return `<svg viewBox="0 0 100 100" aria-label="${name}">${body}</svg>`
+}
+function show(n){state=n;$('aside').innerHTML=animatedIcon(n)+'<strong>'+['准备好了','正在工作','休息一下','正在思考'][n]+'</strong><small>Nido　/　'+['01','02','05','06'][n]+'</small>';$('aside svg').classList.add('play');document.querySelectorAll('.states button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n))}
+function paint(hex){let rgb=hex.slice(1).match(/../g).map(x=>parseInt(x,16))
+const mix=(f,b=0)=>'#'+rgb.map(x=>Math.round(f*x+(1-f)*b).toString(16).padStart(2,'0')).join('').toUpperCase()
+const lum=f=>rgb.reduce((v,c,i)=>v+[.2126,.7152,.0722][i]*Math.pow((c*f/255+.055)/1.055,2.4),0)
+let f=1;while(lum(f)>.18)f-=.01
+const ink=mix(f);Object.entries({sprite:hex,ink,wash:mix(.12,255)}).forEach(([k,v])=>document.body.style.setProperty('--'+k,v))
+$('#colors').textContent='精灵 '+hex+'　·　按钮 '+ink+'　·　浅底 '+mix(.12,255)+(lum(1)<.17?'　眼睛对比偏低':'')
+document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',themes[i][1]===hex));$('input').value=hex}
+$('nav').innerHTML=themes.map(([name,c])=>'<button onclick="paint(\''+c+'\')"><i style="background:'+c+'"></i>'+name+'</button>').join('')+'<label><input type=color oninput="paint(this.value.toUpperCase())">自选色</label>'
+let moving=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function renderMotion(){
+  document.body.classList.toggle('moving',moving)
+  $('#motion').textContent=moving?'暂停动画':'播放动画'
+  $('.states').innerHTML=forms.map((v,i)=>'<button onclick="stopCycle();show('+i+')">'+animatedIcon(i)+v[0]+'</button>').join('')
+  show(state)
+}
+$('#motion').onclick=()=>{stopCycle();moving=!moving;renderMotion()}
+$('#tasks').innerHTML=['整理灵感','设计首页','验证交互'].map((v,i)=>'<div class=task><span>【模拟】'+v+'</span><div class=track><div class=bar style="margin-left:'+i*25+'%;width:'+[36,48,32][i]+'%"></div></div></div>').join('')
+function stopCycle(){clearTimeout(timer);timer=null;$('#cycle').textContent='▷ 轮播状态'}
+$('#cycle').onclick=()=>{if(timer)return stopCycle();moving=true;renderMotion();show((state+1)%4);function next(){show((state+1)%4);schedule()}function schedule(){timer=setTimeout(next,(state===1||state===3)?5200:3600)}schedule();$('#cycle').textContent='Ⅱ 暂停轮播'}
+paint(themes[0][1]);renderMotion();if(moving) $("#cycle").click()
+</script></html>

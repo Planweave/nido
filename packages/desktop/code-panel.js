@@ -9,6 +9,10 @@ export function attachCode(panel,service){
   let run,epoch=0
   const error=e=>{status.textContent=e.message}
   const fields=()=>{
+    if(service.codeAvailable===false){
+      content.textContent='当前平台未启用隔离代码执行。'
+      return
+    }
     content.innerHTML=`<div class="stack"><label>本地 Git 仓库<input class="box-input" data-repo placeholder="仓库绝对路径"></label>
     <label>修改目标<textarea class="box-input" data-task maxlength="8000"></textarea></label>
     <label>允许读取和改写的文件<textarea class="box-input" data-paths placeholder="每行一个相对路径，可新增文本文件"></textarea></label>

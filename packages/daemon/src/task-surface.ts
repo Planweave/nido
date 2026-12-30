@@ -9,6 +9,8 @@ export type Intent=
   | {kind:'options';choices:string[];multiple:boolean}
   | {kind:'clarify'; questions:Clarification[]}
   | {kind:'add'}
+  | {kind:'form';fields:{id:string;label:string;required:boolean}[]}
+  | {kind:'draftAction';planId:string;revision:number;ops:('revise'|'confirm'|'delete')[]}
   | {kind:'edit'|'node';nodeId:string;title:string}
   | {kind:'card';cardId:string;cardKind:string;version:number;runId?:string}
   | {kind:'preview';nodeId:string;path:string;runId:string;sha256:string;version:number}
@@ -28,6 +30,21 @@ function options(id:string,question:string,choices:string[],multiple:boolean,act
   return hive(id,'HiveOptions',{question:clip(question,8000),choices,multiple})
 }
 export function resolveIntent(intent:Intent,context:Record<string,unknown>){
+  if(intent.kind==='form'){
+    valid(only(context,['values'])&&context.values&&typeof context.values==='object'&&!Array.isArray(context.values))
+    const values=context.values as Record<string,unknown>
+    valid(Object.keys(values).every(k=>intent.fields.some(f=>f.id===k)))
+    for(const f of intent.fields){
+      const v=values[f.id]
+      valid(v===undefined||typeof v==='string'&&(v as string).length<=1000)
+      if(f.required)valid(typeof v==='string'&&(v as string).trim().length>0)
+    }
+    return {kind:'fill',value:intent.fields.filter(f=>String(values[f.id]??'').trim()).map(f=>`${f.label}：${String(values[f.id]).trim()}`).join('\n')}
+  }
+  if(intent.kind==='draftAction'){
+    valid(only(context,['op'])&&typeof context.op==='string'&&intent.ops.includes(context.op as never))
+    return {kind:'draft',op:context.op,planId:intent.planId,revision:intent.revision}
+  }
   if(intent.kind==='select'){valid(only(context,['index'])&&context.index===intent.index);return {value:intent.value}}
   if(intent.kind==='decision'){
     const {indexes,supplement=''}=context
@@ -100,6 +117,7 @@ export function projection(service:Service,{planId,requestId}:Query){
     return {body,actions,identity:{requestId}}
   }
   valid(typeof planId==='string'&&planId.length<=150,'INVALID_SURFACE')
+  valid(typeof service.store.draftDeletion!=='function'||!service.store.draftDeletion(planId),'STALE_DRAFT')
   const {draft,approval}=service.store.latest(planId)
   const project=service.projects().find(p=>p.rounds.some(r=>r.planId===planId))
   const round=project?.rounds.find(r=>r.planId===planId)?.round
@@ -118,6 +136,10 @@ export function projection(service:Service,{planId,requestId}:Query){
   const routes = !view && service.routed ? service.router.snapshot().resolved : []
   if(!view){
     const rows=[['目标',clip(draft.goal,200)],['材料',clip(draft.materials?.map(m=>m.name).join('、')||'无附件',200)]]
+    const draftOps:('revise'|'confirm'|'delete')[]=['revise','delete',...(!readonly&&draft.validation?.canConfirm?['confirm' as const]:[])]
+    if(!readonly)actions.set('draftCard',{kind:'draftAction',planId:draft.id,revision:draft.revision,ops:draftOps})
+    const criteria=[...(draft.success?String(draft.success).split(/[；;\n]/).map(x=>x.trim()).filter(Boolean):[]),...(draft.deliverables?.map(d=>clip(d.title,200))||[])].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,8)
+    body.push(hive('draftCard','NidoDraft',{title:clip(draft.name,200),subtitle:readonly?'只读草稿':'草稿 · 待确认',goal:clip(draft.goal,3000),criteria,assumptions:clip(draft.limitation||draft.validation?.message||'',600),canConfirm:false,readonly:true}))
     body.push(hive('draftInfo','HiveTable',{rows}))
     const val=draft.validation
     if(!readonly&&val?.choices?.length){
@@ -141,7 +163,7 @@ export function projection(service:Service,{planId,requestId}:Query){
     if(card.kind==='decision'&&!readonly&&opts?.length&&opts.length<=20&&opts.every(o=>typeof o.label==='string'&&o.label.length<=1000&&typeof o.note==='string')){
       const id='decision'+i
       actions.set(id,{kind:'decision',cardId:card.id,version:card.version,values:opts.map(o=>o.note)})
-      body.push(hive(id,'HiveOptions',{question:clip(card.decision?.prompt||names.get(card.nodeId??''),2000),choices:opts.map(o=>o.label),multiple:false,review:true}))
+      body.push(hive(id,'NidoDecision',{question:clip(card.decision?.prompt||names.get(card.nodeId??''),2000),options:opts.map(o=>({label:o.label,note:o.note||''})),allowNote:false,submitLabel:'核对选择'}))
       continue
     }
     const id='issue'+i

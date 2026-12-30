@@ -77,6 +77,9 @@ export class Store {
       CREATE TABLE IF NOT EXISTS continuations(request TEXT PRIMARY KEY, plan TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS intents(id TEXT PRIMARY KEY, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS draft_jobs(id TEXT PRIMARY KEY, hash TEXT NOT NULL, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS draft_deletions(
+        plan TEXT PRIMARY KEY, revision INTEGER NOT NULL, token TEXT NOT NULL,
+        deleted_at INTEGER NOT NULL, undo_until INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS usage_baselines(
         plan TEXT, approvedKey TEXT, ids TEXT NOT NULL, PRIMARY KEY(plan,approvedKey));
       CREATE TABLE IF NOT EXISTS comparison_calls(
@@ -543,6 +546,34 @@ export class Store {
       'INVALID_APPROVAL',
     )
     return { key, draft, approval }
+  }
+
+  draftDeletion(id: string) {
+    const row = this.db
+      .prepare('SELECT revision,token,deleted_at,undo_until FROM draft_deletions WHERE plan=?')
+      .get(id)
+    return row
+      ? { revision: Number(row.revision), token: String(row.token), deletedAt: Number(row.deleted_at), undoUntil: Number(row.undo_until) }
+      : undefined
+  }
+
+  deleteDraft(id: string, revision: number, now: number, undoMs: number) {
+    return this.atomic(() => {
+      const token = randomUUID() + randomUUID().replace(/-/g, '')
+      const undoUntil = now + undoMs
+      this.db.prepare('INSERT OR REPLACE INTO draft_deletions VALUES(?,?,?,?,?)')
+        .run(id, revision, token, now, undoUntil)
+      return { token, undoUntil }
+    })
+  }
+
+  undoDraftDeletion(id: string, token: string, now: number) {
+    return this.atomic(() => {
+      const row = this.draftDeletion(id)
+      check(row && row.token === token && now < row.undoUntil, 'UNDO_EXPIRED')
+      this.db.prepare('DELETE FROM draft_deletions WHERE plan=?').run(id)
+      return row.revision
+    })
   }
 
   draftIds() {

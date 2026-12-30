@@ -46,6 +46,7 @@ export class Remote {
     }
     return this.host
   }
+  get active() { return this.busy || !!this.server || !!this.relay }
   private status(){
     if(this.pending && this.pending.expires<Date.now())this.pending=undefined
     return {enabled:!!this.server,endpoint:this.url,relay:this.relayUrl,online:this.relayOnline,

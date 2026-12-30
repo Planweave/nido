@@ -58,7 +58,7 @@ const nameOf = m => m?.meta?.displayName || m?.remoteId || ''
 const strip = s => ({providers:s.providers.map(({credential, ...p}) => p), models:s.models, routes:{...s.routes}})
 
 export async function mountAI(panel, service, changed = async () => {}) {
-  const bridge = window.webkit?.messageHandlers?.hive
+  const bridge = window.nidoDesktop ?? window.webkit?.messageHandlers?.hive
   let state, found = [], presets = {providers:[]}
   // What the user is doing right now. Nothing here waits to be saved.
   const ui = {selected:null, adding:null, error:null, rebind:null, note:'', addressFor:null, refresh:null}
@@ -157,7 +157,7 @@ export async function mountAI(panel, service, changed = async () => {}) {
   }
 
   async function secret(p) {
-    if (!bridge) throw Object.assign(Error('网页版仅供离线演示，不保存密钥。请在 Mac 版中填写。'), {code:'WEB_DEMO'})
+    if (!bridge) throw Object.assign(Error('网页版仅供离线演示，不保存密钥。请在桌面版中填写。'), {code:'WEB_DEMO'})
     await bridge.postMessage({type:'credential', id:p.id, endpoint:p.endpoint})
     await reload()
   }
@@ -244,7 +244,7 @@ export async function mountAI(panel, service, changed = async () => {}) {
       const saved = p?.credential === 'saved'
       return `<section class="ai-block"><h4>${escape(a.label)}</h4><p class="hint">${escape(a.endpoint)}</p>
         <div class="ai-field">API 密钥 ${saved ? '<span class="ai-tag ok">已保存</span>' : ''}
-        ${bridge ? `<button class="btn ${saved ? 'subtle' : 'primary'}" data-op="keychain">${saved ? '更换密钥' : '在钥匙串中填写'}</button>` : '<p class="hint">网页版仅供离线演示，不保存密钥；请在 Mac 版中填写。</p>'}</div>
+        ${bridge ? `<button class="btn ${saved ? 'subtle' : 'primary'}" data-op="keychain">${saved ? '更换密钥' : window.nidoDesktop ? '在系统安全存储中填写' : '在钥匙串中填写'}</button>` : '<p class="hint">网页版仅供离线演示，不保存密钥；请在桌面版中填写。</p>'}</div>
         ${saved || !bridge ? `<div class="row">${back}<button class="btn primary" data-op="connect">连接并获取模型</button></div>
         <p class="hint">将请求 ${escape(host(a.endpoint))}/models，不发送项目内容，部分服务可能计费。</p>` : `<div class="row">${back}</div>`}</section>`
     }

@@ -79,11 +79,24 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "name": { "type": "string", "maxLength": 500 },
-            "note": { "type": "string", "maxLength": 600 },
-            "startedAt": { "type": "string", "maxLength": 40 }
+            "name": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 600
+            },
+            "startedAt": {
+              "type": "string",
+              "maxLength": 40
+            }
           },
-          "required": ["name", "note", "startedAt"]
+          "required": [
+            "name",
+            "note",
+            "startedAt"
+          ]
         }
       },
       "required": [
@@ -275,6 +288,379 @@
         "title",
         "detail",
         "interactive"
+      ]
+    },
+    "NidoDraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "criteria": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 12,
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "steps": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "title"
+            ]
+          }
+        },
+        "assumptions": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "canConfirm": {
+          "type": "boolean"
+        },
+        "readonly": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "title",
+        "goal",
+        "criteria"
+      ]
+    },
+    "NidoDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "paused": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "continuing": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 600
+              }
+            },
+            "required": [
+              "label"
+            ]
+          }
+        },
+        "allowNote": {
+          "type": "boolean"
+        },
+        "submitLabel": {
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "question",
+        "options"
+      ]
+    },
+    "NidoTimeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "end": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "value": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "highlight": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "label",
+              "start",
+              "end"
+            ]
+          }
+        }
+      },
+      "required": [
+        "title",
+        "items"
+      ]
+    },
+    "NidoArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "interactive": {
+          "type": "boolean"
+        },
+        "actionLabel": {
+          "type": "string",
+          "maxLength": 60
+        }
+      },
+      "required": [
+        "title",
+        "excerpt",
+        "interactive"
+      ]
+    },
+    "NidoCriteria": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "passed",
+                  "failed",
+                  "review"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "state"
+            ]
+          }
+        },
+        "feedback": {
+          "type": "boolean"
+        },
+        "submitLabel": {
+          "type": "string",
+          "maxLength": 60
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "NidoCompare": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "before": {
+                "type": "number",
+                "minimum": 0
+              },
+              "after": {
+                "type": "number",
+                "minimum": 0
+              },
+              "beforeText": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "afterText": {
+                "type": "string",
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "label",
+              "before",
+              "after"
+            ]
+          }
+        },
+        "stats": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "value": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          }
+        }
+      },
+      "required": [
+        "title",
+        "rows"
+      ]
+    },
+    "NidoForm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "submitLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "placeholder": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ]
+          }
+        }
+      },
+      "required": [
+        "fields"
       ]
     }
   }

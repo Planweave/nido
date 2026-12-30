@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  # Downloadable packages come from a manual run or a version tag, not every
+  # push: one run is ~400 MB of zips against the shared free storage allowance.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, node: 24 }
+          - { os: ubuntu-latest, node: 22 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      # Builds the host from packages/, then runs its tests against the build.
+      - run: pnpm connect:test
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm desktop:setup
+      - run: pnpm desktop:test
+      - run: pnpm desktop:build
+      # Unsigned on purpose for now: macOS stays ad-hoc signed, Windows has no
+      # Authenticode signature, so Gatekeeper/SmartScreen will warn on other machines.
+      - name: Zip the packaged app
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist/electron/release
+          if [ "$RUNNER_OS" = macOS ]; then
+            ditto -c -k --sequesterRsrc --keepParent Nido-darwin-*/Nido.app "../../nido-macos-$RUNNER_ARCH.zip"
+          elif [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -Command "Compress-Archive -Path 'Nido-win32-x64' -DestinationPath '../../nido-windows-$env:RUNNER_ARCH.zip'"
+          else
+            zip -qr "../../nido-linux-$RUNNER_ARCH.zip" Nido-linux-x64
+          fi
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        with:
+          name: nido-${{ runner.os }}-${{ runner.arch }}
+          path: dist/nido-*.zip
+          if-no-files-found: error
+          # Three Electron builds are a few hundred MB; the free storage allowance
+          # is shared with Packages, so artifacts expire quickly.
+          retention-days: 3

@@ -616,6 +616,7 @@ export class Service {
   info() {
     return {
       source: this.source,
+      codeAvailable: process.env.HIVE_DISABLE_CODE !== '1',
       capabilities: this.capabilities(),
       hermesAvailable: this.aiConfigured,
       demos: structuredClone(demos),
@@ -624,7 +625,7 @@ export class Service {
   projects() {
     const deleted = new Set(this.store.progress.inspectAll().filter(e => e.ok && e.view.deleted).map(e => e.planId))
     return this.store.projects().flatMap(p => {
-      const rounds = p.rounds.filter(r => !deleted.has(r.planId))
+      const rounds = p.rounds.filter(r => !deleted.has(r.planId) && !this.store.draftDeletion(r.planId))
       return rounds.length ? [{ ...p, rounds }] : []
     })
   }
@@ -1071,6 +1072,7 @@ export class Service {
   }
 
   private editable(id: string) {
+    check(!this.store.draftDeletion(id), 'STALE_DRAFT')
     const events = this.store.progress.events(id)
     if (!events.length) return
     const entry = this.store.progress.inspect(id)
@@ -1089,6 +1091,52 @@ export class Service {
         return []
       }
     })
+  }
+
+  // Drafts only: never touches confirmed plans or progress events. Audit and original draft bytes stay on disk for undo.
+  draftLifecycle(meta: { id?: unknown; revision?: unknown; action?: unknown; confirm?: unknown; fingerprint?: unknown; token?: unknown }) {
+    const { id, revision, action } = meta ?? {}
+    check(typeof id === 'string' && id.length > 0 && id.length <= 150 && Number.isSafeInteger(revision) && (revision as number) >= 1, 'INVALID_LIFECYCLE')
+    check(action === 'delete' || action === 'undo', 'INVALID_LIFECYCLE')
+    if (action === 'delete') {
+      check(meta.confirm === true, 'CONFIRM_DELETE')
+    }
+    if (action === 'delete') {
+      const { draft, approval } = this.store.latest(id as string)
+      check(!this.store.draftDeletion(id as string) && !approval && draft.ruleVersion === 'hive-v1', 'STALE_DRAFT')
+      this.editable(id as string)
+      check(draft.revision === revision && typeof meta.fingerprint === 'string' && meta.fingerprint === digest(draft), 'STALE_DRAFT')
+      check(!this.edits.has(id as string), 'PLAN_BUSY')
+      const { token, undoUntil } = this.store.deleteDraft(id as string, draft.revision, Date.now(), 10_000)
+      return { id, revision: draft.revision, deleted: true, token, undoUntil }
+    }
+    check(typeof meta.token === 'string' && meta.token.length > 0, 'UNDO_EXPIRED')
+    const deletedRevision = this.store.undoDraftDeletion(id as string, meta.token as string, Date.now())
+    check(deletedRevision === revision, 'UNDO_EXPIRED')
+    return { id, revision: deletedRevision, deleted: false }
+  }
+
+  draftParents() {
+    const out: Record<string, { parentId: string; parentTitle: string }> = {}
+    for (const id of this.store.draftIds()) {
+      if (this.store.draftDeletion(id)) continue
+      try { if (this.store.latest(id).approval) continue } catch { continue }
+      const project = this.store.projects().find(p => p.rounds.some(r => r.planId === id))
+      const strategy = this.store.strategyFor(id)
+      const group = this.store.group(id)
+      if (group) out[id] = { parentId: group.parentId, parentTitle: group.parentTitle }
+      else if (project) out[id] = { parentId: project.id, parentTitle: project.name }
+      else if (strategy?.targetId) {
+        const target = this.store.progress.inspect(strategy.targetId)
+        if (target.ok) {
+          const tg = this.store.group(strategy.targetId)
+          out[id] = { parentId: tg?.parentId || target.view.id, parentTitle: tg?.parentTitle || target.view.name }
+        }
+      } else if (strategy?.kind === 'long' && strategy.parentTitle) {
+        out[id] = { parentId: 'strategy:' + id, parentTitle: strategy.parentTitle }
+      }
+    }
+    return out
   }
 
   revise(feedback: string, meta: Meta) {

@@ -87,3 +87,52 @@ dialog.drawer.pf-modal { margin:auto; height:auto; max-height:86vh; width:590px;
 .pf-live { color:var(--sub); margin:12px 0 }
 .board:has([data-execution]) { border:none; overflow:visible; box-shadow:none; background:none }
 @media (forced-colors: active), print { .pf-bar { border:1px solid currentColor } .pf-bar i { border-bottom:12px solid currentColor } }
+
+/* Round 11: one plan tree, milestones instead of buttons on bars, symmetric 16px row insets. */
+.pf-page { padding-top:28px }
+.pf-heading { margin-bottom:20px; gap:12px }
+.pf-heading small { font-size:14px; color:var(--sub) }
+.pf-board { overflow:auto; border:0; border-top:1px solid var(--line); border-radius:0 }
+.pf-head { min-height:46px; background:var(--paper); border-top:0; border-bottom:1px solid var(--line) }
+.pf-head .pf-label { background:var(--paper); font-size:12px; color:var(--sub); padding-left:16px }
+.pf-matrix:not(.pf-list) .pf-row { grid-template-columns:minmax(290px,340px) minmax(0,1fr) 44px; min-height:60px }
+.pf-matrix.pf-list .pf-row { grid-template-columns:minmax(290px,1fr) minmax(200px,1fr) 44px; min-height:60px }
+.pf-row { position:relative }
+.pf-row:hover { background:var(--hover, #f6f6f4) }
+.pf-label { padding:10px 0 10px 16px; border-right:0; background:var(--paper); position:static; gap:6px }
+.pf-row:hover .pf-label { background:transparent }
+.pf-row.group, .pf-parent .pf-label { padding-left:8px }
+.pf-child .pf-label, .pf-child .pf-label { padding-left:56px }
+.pf-title { gap:2px }
+.pf-name-btn { display:block; text-align:left; font-size:15px; font-weight:500; color:var(--fg); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0; border-radius:3px }
+.pf-name-btn:hover { background:none; text-decoration:underline; text-underline-offset:3px }
+.pf-parent .pf-name-btn { font-weight:600 }
+.pf-subline { font-size:12px; color:var(--sub); line-height:1.45; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.pf-subline .pf-inline-action { font-size:12px; color:var(--nido-text, #5b451f); padding:0; border-radius:2px; display:inline; text-align:left; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.pf-subline .pf-inline-action:hover { background:none; text-decoration:underline; text-underline-offset:3px }
+.pf-ops { display:flex; align-items:center; justify-content:flex-end; padding-right:16px }
+.pf-manage { width:28px; height:28px; min-height:28px; padding:0; margin:0; justify-content:center; letter-spacing:1px; font-size:15px }
+.pf-manage:hover { background:var(--rail); color:var(--fg) }
+.pf-open-group { font-weight:400; font-size:18px; letter-spacing:0 }
+.pf-lane { background-image:linear-gradient(to right, var(--fine) 1px, transparent 1px); background-size:calc(100% / var(--ticks)) 100%; padding:0; align-items:center }
+.pf-lane::before { left:var(--today); border-left:1px solid var(--nido-line, #a98c4f); opacity:.38 }
+.pf-track { overflow:visible; height:100%; width:100% }
+.pf-bar { top:22px; height:13px; border-radius:4px; background:var(--track, #eaeae8); border:0; box-shadow:none }
+.pf-bar i { background:#9a9ca1 }
+.pf-parent .pf-bar { background:var(--rail); box-shadow:inset 0 0 0 1px var(--line) }
+.pf-undated { position:relative; z-index:1; padding:0 14px; color:var(--sub); font-size:12px; background:transparent }
+.pf-ms { position:absolute; top:50%; width:20px; height:20px; margin-left:-10px; transform:translateY(-50%); padding:0; display:grid; place-items:center; z-index:3; background:transparent; border-radius:4px }
+.pf-ms::before { content:""; width:10px; height:10px; transform:rotate(45deg); background:var(--paper); border:1.5px solid var(--nido-line, #a98c4f); border-radius:1px }
+.pf-ms.pf-ms-ask::before { background:var(--nido-accent, #e5c687); border-color:var(--nido-line, #a98c4f) }
+.pf-ms:hover { background:transparent }
+.pf-ms:hover::before { box-shadow:0 0 0 3px var(--nido-tint, #f7efdc) }
+.pf-list .pf-lane { background-image:none }
+.pf-list .pf-lane::before { display:none }
+.pf-todos { position:absolute; right:8px; top:6px; padding:0; gap:8px; background:var(--paper) }
+.pf-todos button { background:transparent; color:var(--sub); font-size:12px; padding:2px 4px; text-decoration:underline; text-underline-offset:3px }
+.pf-undo { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:70; background:var(--fg); color:var(--paper); border-radius:8px; padding:6px 10px 6px 16px; display:flex; align-items:center; gap:12px; font-size:13px; box-shadow:0 6px 20px #0002 }
+.pf-undo button { color:var(--nido-accent, #e5c687); padding:4px 8px; font-weight:550 }
+.pf-undo button:hover { background:#ffffff1c }
+.pf-crumb-row { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--sub) }
+.pf-crumb-row button { padding:4px 6px; font-size:13px }
+.pf-back-all { display:inline-flex; align-items:center; gap:4px; font-weight:500; color:var(--fg) }

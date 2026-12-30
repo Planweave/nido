@@ -546,6 +546,9 @@ ${['preferences','portfolio','execution','remote-settings'].map(name=>`<link rel
   let cleanupPreferences = null
   let checkingGoal = false
   let drafts = [] // Array of toDraftView(...)
+  let draftParents = {}
+  let draftDeletionUndo = null
+  let draftUndoTimer = null
   let capabilities = Array.isArray(service?.capabilities)
     ? service.capabilities
     : []
@@ -1320,6 +1323,7 @@ ${['preferences','portfolio','execution','remote-settings'].map(name=>`<link rel
     }
 
     await readProjects()
+    await readDraftParents()
     if (canSetLimit) {
       try {
         const next = await service.getSettings()
@@ -1772,6 +1776,22 @@ ${['preferences','portfolio','execution','remote-settings'].map(name=>`<link rel
     void syncSurface(el, service, result=>{
       if (busy || pendingRead || !online || !el.isConnected) throw Error('请等待当前操作完成')
       const id=el.dataset.plan
+      if(result.kind==='draft'){
+        const d=currentDraft()
+        if(!d || d.id!==result.planId || d.revision!==result.revision) throw Error('草稿版本已变化，请刷新核对')
+        if(result.op==='revise'){
+          const field=appEl.querySelector('#refineInput')
+          if(field && !field.disabled){ field.scrollIntoView({block:'center'}); field.focus() }
+          return
+        }
+        if(result.op==='delete') return openDrawer({kind:'draftDelete',draftId:d.id,revision:d.revision})
+        if(result.op==='confirm'){
+          const btn=appEl.querySelector('#confirmTop:not(:disabled)') || appEl.querySelector('#confirm:not(:disabled)')
+          if(!btn) throw Error('当前草稿暂不能确认，请核对提示')
+          return btn.click()
+        }
+        throw Error('草稿操作不可用')
+      }
       if(result.kind==='fill'){
         const field=appEl.querySelector('#refineInput')
         if(currentDraft()?.id!==id || !field || field.disabled)throw Error('草案已变化，请刷新')
@@ -1842,8 +1862,9 @@ ${['preferences','portfolio','execution','remote-settings'].map(name=>`<link rel
   }
 
   // ==================== Folders ====================
-  // The Mac app has a native folder picker and save panel. A plain browser cannot reveal a folder's path.
-  const bridge = window.webkit?.messageHandlers?.hive && (message => window.webkit.messageHandlers.hive.postMessage(message))
+  // Both desktop shells supply native panels; browsers cannot reveal a folder's path.
+  const native = window.nidoDesktop ?? window.webkit?.messageHandlers?.hive
+  const bridge = native && (message => native.postMessage(message))
   const canReadFolder = typeof service?.readFolder === 'function'
 
   async function pickFolder() {
@@ -1890,6 +1911,16 @@ ${['preferences','portfolio','execution','remote-settings'].map(name=>`<link rel
       projects = await service.projects()
     } catch {
       // Optional grouping; plans stay usable without it.
+    }
+  }
+
+  async function readDraftParents() {
+    if (typeof service?.draftParents !== 'function') { draftParents = {}; return }
+    try {
+      const next = await service.draftParents()
+      draftParents = next && typeof next === 'object' && !Array.isArray(next) ? next : {}
+    } catch {
+      draftParents = {}
     }
   }
 
@@ -2133,19 +2164,21 @@ ${['preferences','portfolio','execution','remote-settings'].map(name=>`<link rel
     const statusBadge = `<span class="status-chip ${(!online && initialLoaded) || pendingRead ? 'offline' : ''}" role="status" title="${esc(statusText)}">${esc(statusText)}</span>`
     const refreshBtn = `<button type="button" class="util-btn" id="refresh" data-a="refresh" ${busy ? 'disabled' : ''}>${icon('refresh', 14)}<span>${pendingRead ? '重试回读' : '刷新'}</span></button>`
 
-    const back = page==='create' && !dockTab && (plans.length || drafts.length || cd || peekUnsent(ui.route.contextKey).meta)
-    const parent = cp && parentOf(cp,projects)
+    const back = page==='create' && !cd && !dockTab && (plans.length || drafts.length || cd || peekUnsent(ui.route.contextKey).meta)
+    const parent = cp ? parentOf(cp,projects) : (cd ? parentOf({ ...cd, isDraft:true }, projects, draftParents) : null)
     const settingsButton = `<button class="util-btn" data-a="openDrawer" data-drawer="settings" aria-label="设置">${icon('settings',16)}设置</button>`
     return `<header class="topbar pf-top">
       <div class="topbar-left">
         ${back ? `<button class="btn subtle" data-a="createBack">${icon('arrowLeft',15)}${esc(backLabel)}</button>` : ''}
-        ${page==='group' || page==='plan' ? `<button class="btn subtle" data-a="backLevel" aria-label="返回上一级">${icon('arrowLeft',15)}</button>
-          <button class="link brand-btn" data-a="goHome">全部计划</button>
-          ${parent?`<span>/</span><button class="link pf-crumb" data-a="openGroup" data-group-id="${esc(parent.id)}">${esc(parent.name)}</button>`:''}
-          ${cp?`<span>/</span><span class="pf-crumb">${esc(cp.name)}</span>`:''}` : ''}
+        ${page==='group' || page==='plan' || (page==='create' && cd) ? `<div class="pf-crumb-row">
+          <button class="link pf-crumb pf-back-all brand-btn" data-a="goHome">${icon('arrowLeft',14)}返回全部计划</button>
+          ${parent && parent.name!==(cp?.name||cd?.name)?`<span>/</span><button class="link pf-crumb" data-a="openGroup" data-group-id="${esc(parent.id)}">${esc(parent.name)}</button>`:''}
+          ${cp || cd ? `<span>/</span><span class="pf-crumb">${esc(cp?.name || cd?.name || '')}</span>` : ''}
+          ${cp||page==='group'?`<button class="btn subtle" data-a="backLevel">返回上一级</button>`:''}
+        </div>` : ''}
         ${page==='home' && (drafts.length || unsentEntries.length) ? switcherHtml : ''}
       </div>
-      <div class="topbar-right">${serviceInfo?.planningStatus ? `<small>规划模型 · ${esc(serviceInfo.planningStatus)}</small>` : ''}${statusBadge}${refreshBtn}${settingsButton}</div>
+      <div class="topbar-right">${serviceInfo?.planningStatus && /不可用|未接通|异常|错误/.test(serviceInfo.planningStatus) ? `<small>规划模型 · ${esc(serviceInfo.planningStatus)}</small>` : ''}${statusBadge}${refreshBtn}${settingsButton}</div>
     </header>`
   }
 
@@ -2154,7 +2187,7 @@ ${['preferences','portfolio','execution','remote-settings'].map(name=>`<link rel
     return `${warning ? `<p class="pf-alert" role="alert">${esc(warning)}</p>` : ''}
       ${!online && !plans.length && initialLoaded ? '<button id="create" class="btn" disabled>离线，暂不能新建计划</button>':''}
       ${initialLoaded ? renderPortfolio({plans,drafts,projects,home:portfolioView(groupId),groupId,expand:preferences().expand,
-        overrides:expanded,now:nowMs(),manage:!!service?.lifecycle}) : ''}`
+        overrides:expanded,now:nowMs(),manage:!!service?.lifecycle,canDeleteDraft:!!service?.draftLifecycle,draftParents}) : ''}`
   }
 
   function renderDock(){
@@ -2493,6 +2526,7 @@ ${['preferences','portfolio','execution','remote-settings'].map(name=>`<link rel
             }
           </div>
           <div class="actions">
+            ${service?.draftLifecycle ? `<button type="button" class="btn" data-a="deleteDraftDirect" ${busy || !online || pendingRead ? 'disabled' : ''}>删除草稿</button>` : ''}
             <button type="button" id="confirmTop" class="btn primary" data-a="confirmDraft" ${!draft.canConfirm || busy || planningInFlight > 0 || !online || pendingRead || confirmInFlight ? 'disabled' : ''}>
               <span>开始执行</span>${icon('arrow', 15)}
             </button>
@@ -2511,7 +2545,7 @@ ${['preferences','portfolio','execution','remote-settings'].map(name=>`<link rel
         ${valBannerHtml}
         ${getScopeError('draft:' + draft.id) ? `<div class="hint danger" role="alert" style="margin-top:12px">${esc(getScopeError('draft:' + draft.id))}</div>` : ''}
 
-        <div class="draft-meta-grid">
+        <div class="draft-meta-grid draft-meta-simple">
           <div class="meta-box">
             <small>你会拿到</small>
             <b>${esc(delivTitle)}</b>
@@ -2521,11 +2555,6 @@ ${['preferences','portfolio','execution','remote-settings'].map(name=>`<link rel
             <small>${dated?'时间安排':'预计用时'}</small>
             <b>${esc(schedTitle)}</b>
             <p>${esc(schedDesc)}</p>
-          </div>
-          <div class="meta-box">
-            <small>权限和用量</small>
-            <b>${esc(formatBudget(draft.budget))}</b>
-            <p>${esc(formatAuthorization(draft.authorization))}${draft.limitation ? ' · ' + esc(draft.limitation) : ''}</p>
           </div>
         </div>
 
@@ -2573,6 +2602,7 @@ ${['preferences','portfolio','execution','remote-settings'].map(name=>`<link rel
           </div>` : ''}
           <p class="small muted" style="margin-top:6px">
             检查结果：${esc(validationLabel)}${val.repairCount ? `，AI 自动补齐 ${val.repairCount} 次` : ''}。${esc(draft.canConfirm ? val.message || '' : val.blockReason || '')}
+            <br>预算：${esc(formatBudget(draft.budget))} · ${esc(formatAuthorization(draft.authorization))}${draft.limitation ? ' · ' + esc(draft.limitation) : ''}
             草案编号 ${esc(draft.id)} · 第 ${draft.revision} 版${draft.ruleVersion ? ` · 规则 ${esc(draft.ruleVersion)}` : ''}
           </p>
         </details>
@@ -3272,6 +3302,24 @@ ${esc(text)}</textarea>
     const p = currentPlan()
     const d = currentDraft()
 
+    if (kind==='draftManage' || kind==='draftDelete') {
+      const draft = drafts.find(d => d.id===r.draftId)
+      if (!draft || draft.revision!==r.revision) return {title:'草稿已变化',html:'<p>这份草稿已更新或删除，请关闭后重新读取。</p>'}
+      if (kind==='draftManage') return {title:'草稿操作',html:`<h2>${esc(draft.name)}</h2>
+        <p class="small muted">草稿尚未确认执行。你可以继续核对，或删除这份草稿。</p>
+        <div class="actions"><button class="btn" data-a="draftContinue" data-draft-id="${esc(draft.id)}">继续核对</button>
+          <button class="btn danger" data-a="draftAskDelete" data-draft-id="${esc(draft.id)}">删除草稿</button></div>`}
+      const group = parentOf({ ...draft, isDraft:true }, projects, draftParents)
+      return {title:'删除草稿',html:`<h2>删除草稿「${esc(draft.name)}」？</h2>
+        <div class="stack" style="gap:8px;margin-top:12px;font-size:14px">
+          <div><b>范围：</b>仅这份草稿${group && group.name!==draft.name ? `（属于「${esc(group.name)}」），不影响同组其他计划` : '，不影响其他计划'}。</div>
+          <div><b>运行状态：</b>尚未确认执行，没有正在运行的步骤。</div>
+          <div><b>历史与文件：</b>从草稿列表移除；底层审计记录与原始附件保留，不会删除电脑上的文件。</div>
+        </div>
+        <p class="small muted" style="margin-top:12px">删除后的 10 秒内可以撤销。</p>
+        <div class="actions"><button class="btn" data-a="closeDrawer">取消</button>
+          <button class="btn danger" data-a="confirmDeleteDraft" data-draft-id="${esc(draft.id)}" ${busy || !online || pendingRead ? 'disabled' : ''}>确认删除草稿</button></div>`}
+    }
     if (kind==='manage') {
       if (!p || p.id!==r.planId || p.revision!==r.revision) return {title:'计划已变化',html:'请关闭后重新核对。'}
       const pending = p.nodes.some(n=>['running','unresolved'].includes(n.phase) || n.status==='running')
@@ -4216,6 +4264,59 @@ ${esc(text)}</textarea>
     })
   }
 
+  async function sha256HexText(text) {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+    return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('')
+  }
+
+  function scheduleDraftUndoExpiry() {
+    clearTimeout(draftUndoTimer)
+    if (!draftDeletionUndo) return
+    const wait = Math.max(0, draftDeletionUndo.undoUntil - Date.now())
+    draftUndoTimer = setTimeout(() => { draftDeletionUndo = null; render(true) }, wait)
+  }
+
+  function draftUndoHtml() {
+    if (!draftDeletionUndo) return ''
+    return `<div class="pf-undo" role="status" aria-live="polite"><span>已删除「${esc(draftDeletionUndo.title)}」</span><button type="button" data-a="undoDeleteDraft">撤销</button></div>`
+  }
+
+  function confirmDeleteDraft(draftId) {
+    const d = drafts.find(x => x.id === draftId)
+    if (!d || busy || !online || pendingRead || !service?.draftLifecycle) return
+    closeDrawer(false)
+    return runAction('正在删除草稿…', async () => {
+      const fingerprint = await sha256HexText(JSON.stringify(d.raw))
+      const receipt = await service.draftLifecycle({ id: d.id, revision: d.revision, action: 'delete', confirm: true, fingerprint })
+      if (!receipt?.deleted || receipt.id !== d.id || typeof receipt.token !== 'string') throw Error('删除回执无效，请刷新核对')
+      revokedDrafts.add(d.id)
+      drafts = drafts.filter(x => x.id !== d.id)
+      await readFromService()
+      if (drafts.some(x => x.id === d.id)) throw Error('草稿删除后回读仍存在，请刷新核对')
+      draftDeletionUndo = { id: d.id, title: d.name, revision: d.revision, token: receipt.token, undoUntil: Number(receipt.undoUntil) || Date.now() + 10000 }
+      scheduleDraftUndoExpiry()
+      ui.route = { ...defaultUIState().route, page: 'home', contextKey: newBlankSlotKey() }
+      saveUI()
+      toast('已删除草稿')
+    })
+  }
+
+  function undoDeleteDraft() {
+    const u = draftDeletionUndo
+    if (!u || busy || !online || pendingRead || !service?.draftLifecycle) return
+    if (Date.now() >= u.undoUntil) { draftDeletionUndo = null; render(true); return toast('撤销时间已过，请刷新核对') }
+    return runAction('正在恢复草稿…', async () => {
+      const receipt = await service.draftLifecycle({ id: u.id, revision: u.revision, action: 'undo', token: u.token })
+      if (receipt?.deleted !== false) throw Error('撤销回执无效，请刷新核对')
+      revokedDrafts.delete(u.id)
+      draftDeletionUndo = null
+      clearTimeout(draftUndoTimer)
+      await readFromService()
+      if (!drafts.some(x => x.id === u.id)) throw Error('草稿恢复后未读到，请刷新核对')
+      toast('已恢复草稿')
+    })
+  }
+
   function openDrawer(route, replace = false) {
     const r = typeof route === 'string' ? { kind: route } : route
     if (!dlg.open) {
@@ -4242,7 +4343,7 @@ ${esc(text)}</textarea>
 
     const { title, html } = buildDrawerContent(route)
     const plan=currentPlan()
-    dlg.classList.toggle('pf-modal',!!quickPlanId || r.kind==='manage')
+    dlg.classList.toggle('pf-modal',!!quickPlanId || r.kind==='manage' || r.kind==='draftManage' || r.kind==='draftDelete')
     if (r.kind==='settings') {
       appShell.append(noticeEl)
       const initial=dlg.querySelector('[data-section][aria-current=page]')?.dataset.section
@@ -5456,6 +5557,7 @@ ${esc(text)}</textarea>
     if (previousChat) chatPanel=previousChat
     const focusInSurface=previousSurface?.contains(activeEl)||previousChat?.contains(activeEl)
     appEl.innerHTML = renderTopbar() + bodyHtml
+    if (draftDeletionUndo) appEl.insertAdjacentHTML('beforeend', draftUndoHtml())
     const slot=appEl.querySelector('[data-a2ui]')
     if(slot && previousSurface && slot.dataset.plan && slot.dataset.plan===previousSurface.dataset.plan && slot.dataset.draft===previousSurface.dataset.draft && slot.dataset.revision===previousSurface.dataset.revision)slot.replaceWith(previousSurface)
     if(chatPanel) appEl.querySelector('[data-chat]')?.replaceWith(chatPanel)
@@ -5630,6 +5732,30 @@ ${esc(text)}</textarea>
         return
       }
       case 'confirmLifecycle': return confirmLifecycle()
+      case 'manageDraft': {
+        const d=drafts.find(x=>x.id===ds.draftId)
+        if (!d || busy || dlg.open || !service?.draftLifecycle) return
+        return openDrawer({kind:'draftManage',draftId:d.id,revision:d.revision})
+      }
+      case 'deleteDraftDirect': {
+        const id=ds.draftId || ui.route.draftId
+        const d=drafts.find(x=>x.id===id)
+        if (!d || busy || !online || pendingRead || !service?.draftLifecycle) return
+        return openDrawer({kind:'draftDelete',draftId:d.id,revision:d.revision})
+      }
+      case 'draftAskDelete': {
+        const top=drawerStack.at(-1)
+        const d=drafts.find(x=>x.id===ds.draftId)
+        if (!d || !top || top.kind!=='draftManage') return
+        return openDrawer({kind:'draftDelete',draftId:d.id,revision:d.revision}, true)
+      }
+      case 'draftContinue': {
+        const id=ds.draftId
+        closeDrawer(false)
+        return navigateTo('create', id, { contextKey: 'draft:' + id })
+      }
+      case 'confirmDeleteDraft': return confirmDeleteDraft(ds.draftId)
+      case 'undoDeleteDraft': return undoDeleteDraft()
       case 'selectUnsent': {
         const text=targetEl.closest('.unsent-field')?.querySelector('textarea[readonly]')
         text?.focus()
@@ -6506,6 +6632,7 @@ ${esc(text)}</textarea>
       cleanupExecution?.()
       if (typeof cleanupPreferences==='function') cleanupPreferences()
       clearTimeout(toastTimer)
+      clearTimeout(draftUndoTimer)
       clearTimeout(scrollSaveTimer)
       cancelAnimationFrame(resizeRaf)
       window.removeEventListener('keydown', onKeydown)

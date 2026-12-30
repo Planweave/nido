@@ -109,6 +109,11 @@ export async function listen(service: Service, shutdown?: () => void, port = 0) 
       // whose body was still being read on another connection.
       check(!stopping, 'SERVICE_STOPPING')
       const { meta, planId, request, draft, text } = body
+      if (process.env.HIVE_DISABLE_CODE === '1' &&
+          (path === '/api/codePreview' || path === '/api/codeStart' ||
+           (path === '/api/codeReview' && ['return','reverify'].includes(meta?.action)))) {
+        throw Error('当前平台未启用隔离代码执行')
+      }
       let result
       switch (path) {
         case '/api/stop':
@@ -210,6 +215,12 @@ export async function listen(service: Service, shutdown?: () => void, port = 0) 
         case '/api/drafts':
           result = service.drafts()
           break
+        case '/api/draftParents':
+          result = service.draftParents()
+          break
+        case '/api/draftLifecycle':
+          result = service.draftLifecycle(meta)
+          break
         case '/api/remote':
           result = await remote.manage(meta)
           break
@@ -302,6 +313,7 @@ export async function listen(service: Service, shutdown?: () => void, port = 0) 
   return {
     url: 'http://' + host,
     token,
+    needsWarning: () => remote.active || service.isBusy() || service.router.active > 0,
     close() {
       remote.close()
       server.close()

@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nido · 全部计划</title>
+<style>
+/*
+ * Hive 界面重做 · 第一轮方向板共享 token
+ * 中性灰为主，只有一个强调色；圆角、边框、间距对齐 shadcn 的默认尺度。
+ * 浅色 :root，深色 [data-appearance="dark"]。
+ */
+:root {
+  /* 表面 */
+  --bg: #fafafa;
+  --card: #ffffff;
+  --muted: #f4f4f5;
+  --popover: #ffffff;
+
+  /* 文字 */
+  --fg: #09090b;
+  --sub: #52525b;
+  --dim: #71717a;
+
+  /* 边框 */
+  --line: #e4e4e7;
+  --line-strong: #d4d4d8;
+
+  /* 强调（可被 props 覆盖） */
+  --accent: #18181b;
+  --accent-fg: #fafafa;
+  --accent-soft: #f4f4f5;
+
+  /* 语义 */
+  --ok: #15803d;
+  --ok-bg: #f0fdf4;
+  --warn: #b45309;
+  --warn-bg: #fffbeb;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --info: #1d4ed8;
+  --info-bg: #eff6ff;
+
+  /* 形状 */
+  --radius: 8px;
+  --radius-card: 10px;
+  --radius-pill: 999px;
+
+  /* 字体 */
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* 阴影 */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.14);
+
+  /* 动效 */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-appearance="dark"] {
+  --bg: #09090b;
+  --card: #111113;
+  --muted: #18181b;
+  --popover: #141416;
+  --fg: #fafafa;
+  --sub: #a1a1aa;
+  --dim: #71717a;
+  --line: #27272a;
+  --line-strong: #3f3f46;
+  --accent: #fafafa;
+  --accent-fg: #09090b;
+  --accent-soft: #27272a;
+  --ok: #4ade80;
+  --ok-bg: #052e16;
+  --warn: #fbbf24;
+  --warn-bg: #422006;
+  --danger: #f87171;
+  --danger-bg: #450a0a;
+  --info: #60a5fa;
+  --info-bg: #172554;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+</style>
+<style>
+:root{
+  --paper:#fff; --wash:#fafaf9; --ink:#282a2d; --sub:#5f6166; --dim:#76787e;
+  --rule:#e7e7e6; --fine:#f0f0ee; --hover:#f6f6f4; --selected:#efefec;
+  --accent:#e5c687; --accent-soft:#f7efdc; --accent-line:#a98c4f; --accent-ink:#5b451f;
+  --danger:#a2352b; --ok:#3d6350; --track:#eaeae8; --fill:#9a9ca1;
+  --gutter:48px; --row-in:16px; --label-w:304px; --days:12;
+  color-scheme:light;
+}
+:root[data-appearance="dark"]{
+  --paper:#19191b; --wash:#1e1e21; --ink:#f3f3f4; --sub:#c1c2c7; --dim:#a4a6ad;
+  --rule:#36363d; --fine:#2c2c32; --hover:#232328; --selected:#2d2d33;
+  --accent-soft:#332d21; --accent-line:#e5c687; --accent-ink:#edd7aa;
+  --danger:#ff9c92; --ok:#8cd3b0; --track:#3c3c43; --fill:#b4b6bc; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:6px;line-height:1.4}
+button:hover{background:var(--hover)}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px}
+svg{display:block;flex:none}
+small{font-size:12px;color:var(--sub)}
+.app{height:100vh;min-height:600px;display:flex;flex-direction:column;position:relative;overflow:hidden;background:var(--paper)}
+
+/* 顶栏：正常状态不报连接状态 */
+.top{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 var(--gutter);border-bottom:1px solid var(--fine)}
+.top .left,.top .right{display:flex;align-items:center;gap:16px}
+.brand{font-size:15px;font-weight:600;color:var(--ink);padding:4px 0}
+.brand:hover{background:none}
+.util{padding:4px 6px;color:var(--sub);font-size:13px}
+.util:hover{background:none;color:var(--ink)}
+
+.page{flex:1;min-height:0;padding:30px var(--gutter) 96px;overflow:auto;position:relative}
+.inner{max-width:900px;margin:0 auto}
+
+.head{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:22px}
+.head h1{font-size:24px;font-weight:600;line-height:1.3}
+.head .sub{color:var(--sub);font-size:14px;margin-left:12px}
+.head-left{display:flex;align-items:baseline}
+.tools{display:flex;align-items:center;gap:16px;font-size:13px;color:var(--sub)}
+.seg{display:flex;border-bottom:1px solid var(--rule)}
+.seg button{border-radius:0;padding:4px 10px;margin-bottom:-1px;color:var(--sub);border-bottom:2px solid transparent}
+.seg button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink);font-weight:500}
+select{border:0;background:transparent;color:var(--sub);font-size:13px;padding:4px 0;cursor:pointer}
+.text-btn{padding:4px 6px;color:var(--sub);font-size:13px}
+.text-btn:hover{background:none;color:var(--ink)}
+
+.btn{border:1px solid var(--rule);border-radius:6px;padding:7px 14px;min-height:36px;font-size:14px;color:var(--ink);background:var(--paper);justify-content:center}
+.btn:hover{background:var(--wash)}
+.btn.primary{background:var(--accent);border-color:transparent;color:#3f3015;font-weight:550}
+.btn.primary:hover{background:#d8b66b}
+.btn.text-only{border-color:transparent;background:transparent;padding-inline:8px;color:var(--sub)}
+.btn.text-only:hover{color:var(--ink);background:var(--hover)}
+.btn.danger-text{border-color:transparent;background:transparent;color:var(--danger);padding-inline:6px;font-size:14px}
+.btn.danger-text:hover{background:color-mix(in srgb,var(--danger) 7%,var(--paper))}
+
+/* 面包屑与逐级返回：不用“回到甘特” */
+.crumbs{display:flex;align-items:center;gap:8px;margin-bottom:22px;font-size:13px;color:var(--sub);flex-wrap:wrap}
+.crumbs button{color:var(--sub);padding:2px 4px}
+.crumbs button:hover{color:var(--ink);background:none;text-decoration:underline;text-underline-offset:4px}
+.crumbs button.back-home{color:var(--ink);font-weight:500;margin-right:2px;padding-left:0}
+.crumbs .sep{color:var(--dim)}
+.crumbs .cur{color:var(--ink)}
+
+/* 甘特矩阵：一棵计划树，所有行同一网格 */
+.matrix{border-top:1px solid var(--rule)}
+.g-head,.g-row{display:grid;grid-template-columns:var(--label-w) minmax(0,1fr) 44px;column-gap:0;align-items:center}
+.g-head{height:48px;border-bottom:1px solid var(--rule);font-size:12px;color:var(--sub)}
+.g-head .g-title{padding-left:var(--row-in)}
+.g-head .ops-cell{padding-right:16px}
+.g-axis{display:grid;grid-template-columns:repeat(var(--days),1fr);text-align:center}
+.g-axis span{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.3;padding:3px 0;color:var(--sub)}
+.g-axis span b{font-weight:500;font-size:13px;color:var(--ink)}
+.g-axis span.today{background:var(--accent-soft);color:var(--accent-ink)}
+.g-axis span.today b{color:var(--accent-ink)}
+
+.g-body{position:relative}
+.g-row{min-height:68px;border-bottom:1px solid var(--fine);position:relative}
+.g-row.group{min-height:58px}
+.g-row:hover{background:var(--hover)}
+.g-label{padding:10px 0 10px var(--row-in);min-width:0;display:flex;align-items:center;gap:6px}
+.g-label .txt{min-width:0}
+.g-title-btn{font-size:15px;font-weight:400;color:var(--ink);text-align:left;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-title-btn:hover{background:none;text-decoration:underline;text-underline-offset:4px}
+.g-row.group .g-title-btn{font-weight:600}
+.g-sub{margin-top:2px;font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.45}
+.g-row.group .g-label{padding-left:6px}
+.caret{width:24px;height:28px;justify-content:center;color:var(--sub);flex:none}
+.g-row.child .g-label{padding-left:34px}
+.g-ops{display:flex;justify-content:flex-end;padding-right:16px}
+.more-btn{width:28px;height:28px;justify-content:center;color:var(--sub);font-size:15px;font-weight:600;letter-spacing:1px}
+.more-btn:hover{background:var(--selected);color:var(--ink)}
+
+.g-lane{position:relative;height:66px;background-image:linear-gradient(to right,var(--fine) 1px,transparent 1px);background-size:calc(100% / var(--days)) 100%;min-width:0}
+.g-row.group .g-lane{height:56px}
+/* 今天竖线：用伪元素放在准确列分界 */
+.g-lane::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--today-offset) * 100% / var(--days));width:1px;background:var(--accent-line);opacity:.38;pointer-events:none}
+.bar{position:absolute;top:25px;height:14px;border-radius:4px;background:var(--track);overflow:hidden;min-width:4px}
+.bar i{display:block;height:100%;background:var(--fill)}
+.bar.done{background:var(--track)}
+.bar.done i{background:var(--fill)}
+.g-row.group .bar{top:22px;height:11px;background:var(--selected);box-shadow:inset 0 0 0 1px var(--rule)}
+.g-row.group .bar i{display:none}
+.lane-note{position:absolute;top:23px;left:12px;font-size:12px;color:var(--dim);white-space:nowrap;pointer-events:none}
+/* 未排期虚线示意（B 方案） */
+.ghost-bar{position:absolute;top:25px;height:14px;border:1px dashed var(--dim);border-radius:4px;opacity:.55}
+
+/* 判断点里程碑菱形：小尺寸，放在对应日期格中央，不贴在条尾 */
+.ms{position:absolute;top:23px;width:18px;height:18px;margin-left:-9px;z-index:3;display:grid;place-items:center;padding:0;background:transparent}
+.ms:hover{background:transparent}
+.ms::before{content:"";width:10px;height:10px;transform:rotate(45deg);background:var(--paper);border:1.5px solid var(--accent-line);border-radius:1px;transition:background .12s}
+.ms.ask::before{background:var(--accent);border-color:var(--accent-line)}
+.ms:hover::before{background:var(--accent-soft)}
+/* 行内可点的文字问题：无胶囊框 */
+.inline-act{font-size:12px;color:var(--accent-ink);padding:0;text-decoration:none;display:inline;min-height:0;border-radius:2px}
+.inline-act:hover{background:none;text-decoration:underline;text-underline-offset:3px}
+
+/* 列表视图同样保留一棵树 */
+.list-row{display:grid;grid-template-columns:minmax(0,1fr) 150px 190px 44px;align-items:center;min-height:66px;border-bottom:1px solid var(--fine);padding-left:var(--row-in)}
+.list-row.group{min-height:58px;font-weight:600}
+.list-row .time{font-size:13px;color:var(--sub)}
+.list-row .prog{font-size:13px;color:var(--sub)}
+.list-row.group .prog{padding-left:0}
+
+/* 草稿/详情页 */
+.detail-head{padding-bottom:20px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.detail-head h1{font-size:25px;font-weight:600;line-height:1.3;margin-top:2px}
+.detail-head .meta{font-size:13px;color:var(--sub);margin-top:6px}
+.detail-actions-top{display:flex;gap:8px;align-items:center;padding-top:4px}
+.sec{padding:22px 0;border-bottom:1px solid var(--fine)}
+.sec h3{font-size:15px;font-weight:600;margin-bottom:10px}
+.sec p{line-height:1.75;color:var(--ink)}
+.plain-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column}
+.plain-list li{padding:10px 0;border-top:1px solid var(--fine);display:flex;gap:12px;align-items:baseline;font-size:14px}
+.plain-list li:first-child{border-top:0}
+.plain-list .idx{font-size:12px;color:var(--sub);min-width:22px}
+.foot-bar{display:flex;justify-content:space-between;align-items:center;padding-top:22px;gap:12px}
+.foot-bar .right{display:flex;gap:10px;align-items:center}
+.muted-note{font-size:13px;color:var(--sub)}
+
+/* 弹窗 */
+dialog.pop{border:1px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:12px;padding:24px;width:520px;max-width:calc(100vw - 48px);box-shadow:0 18px 48px #15161c22}
+dialog.pop::backdrop{background:#1b1c2230}
+dialog.pop h2{font-size:18px;font-weight:600;line-height:1.4}
+dialog.pop .ctx{margin-top:6px;font-size:13px;color:var(--sub)}
+.scope-box{margin-top:16px;padding:12px 14px;background:var(--wash);border-radius:6px;font-size:13px;line-height:1.8}
+.scope-box div{display:flex;gap:10px}
+.scope-box span:first-child{color:var(--sub);flex:none;min-width:58px}
+.opt-list{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--rule);border-radius:8px;cursor:pointer}
+.opt:hover{background:var(--wash)}
+.opt:has(input:checked){border-color:var(--accent-line);background:var(--accent-soft)}
+.opt input{margin:4px 0 0;accent-color:var(--accent-line)}
+.opt .opt-title{font-weight:550;font-size:14px}
+.opt .opt-desc{font-size:13px;color:var(--sub);margin-top:3px;line-height:1.55}
+dialog.pop footer{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:22px}
+dialog.pop textarea{width:100%;margin-top:12px;border:1px solid var(--rule);border-radius:6px;padding:8px 10px;background:var(--paper);resize:vertical;font-size:13px}
+
+.pop-menu{position:fixed;z-index:90;background:var(--paper);border:1px solid var(--rule);border-radius:8px;box-shadow:0 8px 24px #15161c14;padding:4px;min-width:148px;display:flex;flex-direction:column}
+.pop-menu button{justify-content:flex-start;padding:7px 10px;font-size:13px;width:100%}
+.pop-menu button.danger{color:var(--danger)}
+.pop-menu small{padding:6px 10px;display:block;max-width:210px;line-height:1.5}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:95;background:var(--ink);color:var(--paper);padding:6px 10px 6px 16px;border-radius:8px;font-size:13px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 20px #0002}
+.toast button{color:var(--accent);padding:4px 8px;font-weight:500}
+.toast button:hover{background:#ffffff1c}
+
+/* 右侧非模态详情栏 */
+.side{position:absolute;top:56px;right:0;bottom:0;width:360px;background:var(--paper);border-left:1px solid var(--rule);z-index:20;padding:22px 24px;overflow:auto;box-shadow:-12px 0 32px #16171c0a}
+.side-head{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:13px}
+.side h3{font-size:18px;margin:12px 0 6px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--fine);font-size:13px}
+.kv span:first-child{color:var(--sub);flex:none}
+.kv span:last-child{text-align:right}
+.side-actions{display:flex;flex-direction:column;gap:8px;margin-top:20px}
+
+</style>
+<style>
+.g-row{min-height:60px}
+.g-row.group{min-height:52px}
+.g-lane{height:58px}
+.g-row.group .g-lane{height:50px}
+.bar{top:22px;height:13px}
+.g-row.group .bar{top:20px}
+.lane-note{top:20px}
+.ms{top:20px}
+.ghost-bar{top:22px}
+.g-head{height:44px}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="layer"></div>
+<dialog class="pop" id="dlg" aria-label="对话框"></dialog>
+
+<script>
+const P = window.ryugiProps || Object.fromEntries(new URLSearchParams(location.search));
+if (P.appearance) document.documentElement.dataset.appearance = P.appearance;
+const dataset = P.dataset || 'mixed';          // mixed | minimal
+const laneStyle = P.laneStyle || 'note';        // note | ghost
+const initialOverlay = P.overlay || null;      // decision | deleteDraft
+const initialRoute = P.route || null;          // longCore | draftChild | draftSolo | task
+
+const D0 = Date.UTC(2026,11,28); // 今天 12/28 周一
+const dayDate = d => new Date(D0 + d*86400000);
+const shortD = d => { const x = dayDate(d); return `${String(x.getUTCMonth()+1).padStart(2,'0')}/${String(x.getUTCDate()).padStart(2,'0')}`; };
+const fullD = d => { const x = dayDate(d); return `${x.getUTCMonth()+1}月${x.getUTCDate()}日`; };
+const WD = '日一二三四五六';
+const wd = d => '周' + WD[dayDate(d).getUTCDay()];
+
+const CARET_DOWN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+const CARET_RIGHT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>';
+const LEFT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
+
+const DRAFT_CORE = {
+  goal:'减少不必要的追问：信息足够时直接生成可核对的规划草案，只追问会改变方案的条件。',
+  criteria:['信息充分的目标一次生成可确认草案','需要追问时不超过 2 轮，且可随时跳过','用历史对话回放对比调整前后的提问轮次'],
+  steps:[['调整澄清阈值与跳过规则','只修改规划策略与阈值，不动正在执行的计划'],['回放历史样本核对效果','用 20 条真实追问记录回放，给出前后对比数据']],
+  assumptions:'假设：以“提问轮次减少、且草案确认通过率不下降”作为验收标准。',
+};
+const DRAFT_SOLO = {
+  goal:'根据冬季读书会的流程，写一份 20 分钟的主持稿，包含开场、破冰和讨论引导。',
+  criteria:['总时长控制在 20 分钟内','包含 3 个可直接使用的提问问题'],
+  steps:[['列出主持流程与时间分配','对齐已确定的共读书目和场地信息'],['写出完整主持稿并校对时长','输出可直接打印的 Markdown 文档']],
+  assumptions:'假设：面向 8–12 人的小型线下读书会。',
+};
+
+function buildData() {
+  if (dataset === 'minimal') {
+    return {
+      groups: [],
+      tasks: {
+        d1: { id:'d1', title:'Hive 规划核心优化', draft:true, draftData:DRAFT_CORE, note:'草稿 · 待确认' },
+      },
+      rootOrder:['d1'],
+    };
+  }
+  return {
+    groups: [
+      { id:'gc', title:'Hive 规划核心优化', goal:'让 Nido 的规划更懂上下文，减少无效追问，提升草案一次通过率。', children:['kc1','kc2'], open:true },
+      { id:'gb', title:'冬季读书会', goal:'在 1 月上旬办一场 10 人左右的线下读书会，完成书目、场地、邀请函和现场材料。', children:['b1','b2'], open:true },
+    ],
+    tasks: {
+      kc1: { id:'kc1', parent:'gc', title:'梳理追问触发条件', s:-3, e:1, pct:60, note:'正在核对 20 条历史对话的追问原因', result:'已归类 14 条追问，其中 9 条来自重复确认已知约束。' },
+      kc2: { id:'kc2', parent:'gc', draft:true, title:'调整澄清策略与验证', draftData:DRAFT_CORE, note:'草稿 · 待确认' },
+      b1: { id:'b1', parent:'gb', title:'确定共读书目', s:-3, e:0, pct:100, done:true, note:'已选出 3 本候选书', result:'已整理《献给阿尔吉侬的花束》《克拉拉与太阳》《人生复本》三份简介与推荐理由。' },
+      b2: { id:'b2', parent:'gb', title:'准备邀请函', s:2, e:7, pct:30, ask:true, askDay:0, question:'要印纸质版吗？', note:'要印纸质版吗？' },
+      'd-solo': { id:'d-solo', draft:true, title:'给读书会写一份主持稿', draftData:DRAFT_SOLO, note:'草稿 · 待确认' },
+      s1: { id:'s1', title:'整理访谈录音', s:-1, e:3, pct:60, note:'正在核对两位受访者的引述', result:'已整理 32 分钟文字稿，正在核对第 2 位受访者的 4 处引文。' },
+      s2: { id:'s2', title:'核对场地报价单', s:-2, e:1, pct:100, done:true, review:true, note:'已完成 · 等你验收', result:'两家场地报价已核对：A 场地 1200 元/半天含投影；B 场地 900 元不含投影（投影另收 200 元）。' },
+      'u-shelf': { id:'u-shelf', title:'整理书架旧书', datePending:true, note:'日期待定', result:'' },
+    },
+    rootOrder:['gc','gb','d-solo','s1','s2','u-shelf'],
+  };
+}
+
+let S = {
+  data: buildData(),
+  route: { name:'home', id:null }, // home | group | plan | draft
+  filter: 'all',
+  view: 'gantt',
+  offset: 0,
+  menu: null,
+  modal: null,
+  choice: '',
+  rejectNote: '',
+  deleted: null,
+  toast: '',
+  sideId: null,
+  returnTrail: [],
+  scrollY: 0,
+};
+
+const app = document.getElementById('app'), layer = document.getElementById('layer'), dlg = document.getElementById('dlg');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const allTasks = () => Object.values(S.data.tasks);
+const isScheduled = t => t.s != null && t.e != null && !t.draft;
+const groupOf = t => t.parent ? S.data.groups.find(g => g.id === t.parent) : null;
+const parentName = t => groupOf(t)?.title || '';
+
+function childRange(g) {
+  const kids = g.children.map(id => S.data.tasks[id]).filter(Boolean).filter(isScheduled);
+  if (!kids.length) return null;
+  return { s: Math.min(...kids.map(k => k.s)), e: Math.max(...kids.map(k => k.e)) };
+}
+
+function visibleRootIds() {
+  return S.data.rootOrder.filter(id => {
+    if (S.data.tasks[id]) {
+      const t = S.data.tasks[id];
+      if (S.filter === 'draft') return !!t.draft;
+      if (S.filter === 'todo') return !!(t.ask || t.review || t.draft);
+      return true;
+    }
+    const g = S.data.groups.find(g => g.id === id);
+    if (!g) return false;
+    if (S.filter === 'all') return true;
+    return g.children.some(cid => { const c = S.data.tasks[cid]; return c && (S.filter === 'draft' ? c.draft : (c.ask || c.review || c.draft)); });
+  });
+}
+
+// 渲染行（甘特 / 列表共用一棵树）
+function rowHTML(t) {
+  const g = groupOf(t);
+  const sub = t.ask ? `<button class="inline-act" data-act="openAsk" data-id="${t.id}">${esc(t.question)}</button>`
+    : t.review ? `<button class="inline-act" data-act="openReview" data-id="${t.id}">已完成 · 等你验收</button>`
+    : esc(t.note);
+  const draftTag = t.draft ? `<span style="color:var(--sub)">草稿 · 待确认</span>` : '';
+
+  if (S.view === 'list') {
+    const time = isScheduled(t) ? `${shortD(t.s)} – ${shortD(t.e)}` : t.draft ? '确认后安排' : '日期待定';
+    const prog = t.ask ? `<span style="color:var(--accent-ink)">等你决定</span>` : t.review ? '待你验收' : t.draft ? '待确认规划' : t.pct != null ? (t.pct === 100 ? '已完成' : t.pct + '%') : '未开始';
+    return `<div class="list-row${g ? ' child' : ''}">
+      <div class="g-label" style="${!g ? '' : ''}"><div class="txt"><button class="g-title-btn" data-act="openTask" data-id="${t.id}">${esc(t.title)}</button><div class="g-sub">${sub}</div></div></div>
+      <div class="time">${time}</div><div class="prog">${prog}</div>
+      <div class="g-ops"><button class="more-btn" data-act="menu" data-id="${t.id}" aria-label="管理${esc(t.title)}">···</button></div>
+    </div>`;
+  }
+
+  let laneInner = '';
+  if (isScheduled(t)) {
+    const s = Math.max(t.s, S.offset - 3), e = Math.min(t.e, S.offset + 8);
+    const left = ((s - (S.offset - 3)) * 100 / 12).toFixed(4);
+    const width = Math.max(0, ((e - s + 1) * 100 / 12)).toFixed(4);
+    laneInner += `<div class="bar${t.pct === 100 ? ' done' : ''}" style="left:${left}%;width:${width}%" title="${fullD(t.s)} 至 ${fullD(t.e)}">${t.pct ? `<i style="width:${t.pct}%"></i>` : ''}</div>`;
+  }
+  if (t.ask && t.askDay != null) {
+    const pos = ((t.askDay - (S.offset - 3) + 0.5) * 100 / 12).toFixed(3);
+    laneInner += `<button class="ms ask" style="left:${pos}%" data-act="openAsk" data-id="${t.id}" title="判断点：${esc(t.question)}（点击查看影响和选项）" aria-label="判断点：${esc(t.question)}"></button>`;
+  }
+  if (t.review) {
+    const pos = ((t.e - (S.offset - 3) + 0.5) * 100 / 12).toFixed(3);
+    laneInner += `<button class="ms" style="left:${pos}%" data-act="openReview" data-id="${t.id}" title="验收入口：${esc(t.title)}" aria-label="验收：${esc(t.title)}"></button>`;
+  }
+  if (!isScheduled(t)) {
+    laneInner += laneStyle === 'note'
+      ? `<span class="lane-note">${t.draft ? '确认规划后安排日期' : '日期待定'}</span>`
+      : `<span class="ghost-bar" style="left:12px;width:88px"></span><span class="lane-note" style="left:108px">${t.draft ? '待确认' : '日期待定'}</span>`;
+  }
+
+  return `<div class="g-row${g ? ' child' : ''}" data-row="${t.id}">
+    <div class="g-label"><div class="txt">
+      <button class="g-title-btn" data-act="openTask" data-id="${t.id}">${esc(t.title)}</button>
+      <div class="g-sub">${sub}</div>
+    </div></div>
+    <div class="g-lane">${laneInner}</div>
+    <div class="g-ops"><button class="more-btn" data-act="menu" data-id="${t.id}" aria-label="管理${esc(t.title)}">···</button></div>
+  </div>`;
+}
+
+function groupRowHTML(g) {
+  const r = childRange(g);
+  const kids = g.children.map(id => S.data.tasks[id]).filter(Boolean);
+  const visibleKids = kids.filter(c => {
+    if (S.filter === 'draft') return !!c.draft;
+    if (S.filter === 'todo') return !!(c.ask || c.review || c.draft);
+    return true;
+  });
+  if (!visibleKids.length) return '';
+  const doneCount = kids.filter(k => k.pct === 100 && !k.draft).length;
+  const c1 = r ? Math.max(1, r.s - (S.offset - 3) + 1) : 1;
+  const c2 = r ? Math.min(13, r.e - (S.offset - 3) + 2) : 13;
+  const l = r ? (c1 - 1) * 100 / 12 : 0, w = r ? Math.max(0, c2 - c1) * 100 / 12 : 0;
+  return `<div class="g-row group" data-group="${g.id}">
+    <div class="g-label">
+      <button class="caret" data-act="toggleGroup" data-id="${g.id}" aria-expanded="${g.open}" aria-label="${g.open ? '收起' : '展开'}${esc(g.title)}">${g.open ? CARET_DOWN : CARET_RIGHT}</button>
+      <div class="txt"><button class="g-title-btn" data-act="openGroup" data-id="${g.id}">${esc(g.title)}</button><div class="g-sub">${kids.length} 个短计划 · ${doneCount} 个已完成</div></div>
+    </div>
+    <div class="g-lane">${S.view === 'gantt' && r ? `<div class="bar" style="left:${l}%;width:${w}%"></div>` : ''}</div>
+    <div class="g-ops"><button class="more-btn" data-act="groupInfo" data-id="${g.id}" aria-label="查看${esc(g.title)}详情">›</button></div>
+  </div>${g.open ? visibleKids.map(rowHTML).join('') : ''}`;
+}
+
+function crumbsHTML(currentTitle, groupTitle) {
+  return `<nav class="crumbs" aria-label="面包屑">
+    <button class="back-home" data-act="backHome">${LEFT}返回全部计划</button>
+    ${groupTitle ? `<span class="sep">/</span><button data-act="openGroupByName" data-name="${esc(groupTitle)}">${esc(groupTitle)}</button>` : ''}
+    ${currentTitle ? `<span class="sep">/</span><span class="cur">${esc(currentTitle)}</span>` : ''}
+  </nav>`;
+}
+
+function renderHome() {
+  const draftCount = allTasks().filter(t => t.draft).length;
+  const todoCount = allTasks().filter(t => t.ask || t.review).length;
+  const subText = dataset === 'minimal' ? '草稿 · 待确认' : `${todoCount + draftCount} 项等你处理`;
+  const filters = `<option value="all">全部计划</option><option value="todo">待我处理</option>${draftCount ? `<option value="draft">草稿（${draftCount}）</option>` : ''}`;
+  const axisStart = S.offset - 3;
+  const axis = Array.from({length:12}, (_,i) => { const d = axisStart + i; return `<span class="${d === 0 ? 'today' : ''}"><b>${shortD(d)}</b>${d === 0 ? '今天' : wd(d)}</span>`; }).join('');
+
+  let body = '';
+  if (dataset === 'minimal') {
+    const t = S.data.tasks.d1;
+    body = `<div class="matrix">
+      <div class="g-head"><div class="g-title">计划</div><div class="g-axis">${axis}</div><div></div></div>
+      ${t ? rowHTML(t) : '<div class="sec muted-note">草稿已删除。</div>'}
+    </div>`;
+  } else {
+    const rows = visibleRootIds().map(id => {
+      if (S.data.tasks[id]) return rowHTML(S.data.tasks[id]);
+      const g = S.data.groups.find(g => g.id === id);
+      return g ? groupRowHTML(g) : '';
+    }).join('');
+    if (S.view === 'gantt') {
+      body = `<div class="matrix" style="--days:12;--today-offset:3.5">
+        <div class="g-head"><div class="g-title">计划</div><div class="g-axis">${axis}</div><div></div></div>
+        <div class="g-body">${rows || '<div class="sec muted-note">当前筛选下没有计划。</div>'}</div>
+      </div>`;
+    } else {
+      body = `<div class="matrix">
+        <div class="g-head" style="display:grid;grid-template-columns:minmax(0,1fr) 150px 190px 44px;padding-left:0"><div class="g-title">计划</div><div>时间</div><div>状态 / 进展</div><div></div></div>
+        ${visibleRootIds().map(id => {
+          if (S.data.tasks[id]) return rowHTML(S.data.tasks[id]);
+          const g = S.data.groups.find(g => g.id === id); if (!g) return '';
+          const kids = g.children.map(cid => S.data.tasks[cid]).filter(Boolean);
+          return `<div class="list-row group"><div class="g-label"><button class="caret" data-act="toggleGroup" data-id="${g.id}">${g.open ? CARET_DOWN : CARET_RIGHT}</button><button class="g-title-btn" data-act="openGroup" data-id="${g.id}">${esc(g.title)}</button></div><div class="time"></div><div class="prog">${kids.length} 个短计划</div><div></div></div>${g.open ? kids.map(rowHTML).join('') : ''}`;
+        }).join('') || '<div class="sec muted-note">当前筛选下没有计划。</div>'}
+      </div>`;
+    }
+  }
+
+  return `<main class="page" id="scrollPage">
+    <div class="head">
+      <div class="head-left"><h1>全部计划</h1><span class="sub">${esc(subText)}</span></div>
+      <div class="tools">
+        <select data-act="filter" aria-label="筛选计划" id="filterSel">${filters}</select>
+        ${dataset !== 'minimal' ? `<div class="seg" role="group" aria-label="视图切换">
+          <button data-act="view" data-val="gantt" aria-pressed="${S.view === 'gantt'}">甘特</button>
+          <button data-act="view" data-val="list" aria-pressed="${S.view === 'list'}">列表</button>
+        </div>
+        <button class="text-btn" data-act="shift" data-val="-7">‹</button>
+        <button class="text-btn" data-act="today">今天</button>
+        <button class="text-btn" data-act="shift" data-val="7">›</button>` : ''}
+      </div>
+    </div>
+    ${body}
+  </main>`;
+}
+
+function renderGroup(g) {
+  const kids = g.children.map(id => S.data.tasks[id]).filter(Boolean);
+  const rows = kids.map(rowHTML).join('');
+  return `<main class="page"><div class="inner" style="max-width:1120px">
+    <nav class="crumbs" aria-label="面包屑"><button class="back-home" data-act="backHome">${LEFT}返回全部计划</button><span class="sep">/</span><span class="cur">${esc(g.title)}</span></nav>
+    <div class="detail-head" style="margin-bottom:22px">
+      <div><h1>${esc(g.title)}</h1><div class="meta">长计划 · ${kids.length} 个短计划，${kids.filter(k=>k.pct===100&&!k.draft).length} 个已完成</div></div>
+    </div>
+    <section class="sec" style="border-top:0;padding-top:0"><h3>目标</h3><p>${esc(g.goal)}</p></section>
+    <div class="matrix" style="--days:12;--today-offset:3.5;border-top:0;margin-top:12px">
+      <div class="g-head"><div class="g-title">短计划</div><div class="g-axis">${Array.from({length:12},(_,i)=>{const d=S.offset-3+i;return `<span class="${d===0?'today':''}"><b>${shortD(d)}</b>${d===0?'今天':wd(d)}</span>`}).join('')}</div><div></div></div>
+      ${rows}
+    </div>
+    <p class="muted-note" style="margin-top:14px">短计划之间的前后依赖在排期调整时自动核对；草稿阶段（如「调整澄清策略与验证」）确认后才进入排期。</p>
+  </div></main>`;
+}
+
+function renderPlanDetail(t) {
+  const g = groupOf(t);
+  return `<main class="page"><div class="inner">
+    ${crumbsHTML(t.title, g?.title)}
+    <div class="detail-head">
+      <div><h1>${esc(t.title)}</h1><div class="meta">${t.draft ? '草稿 · 待确认' : isScheduled(t) ? `${fullD(t.s)} – ${fullD(t.e)}` : '日期待定'}</div></div>
+    </div>
+    <section class="sec"><h3>当前结果</h3><p>${esc(t.result || '尚未开始执行。')}</p></section>
+    <section class="sec"><h3>前置与影响</h3><p>${g ? `所属长计划「${esc(g.title)}」。` : '独立短计划，无父级长计划。'} ${t.ask ? '当前有未决定的问题会阻塞部分后续工作。' : '当前未阻塞其他工作。'}</p></section>
+    <div class="foot-bar">
+      <button class="btn text-only" data-act="back">返回上一级</button>
+      <div class="right">${t.ask ? `<button class="btn primary" data-act="openAsk" data-id="${t.id}">处理这个问题</button>` : ''}${t.review ? `<button class="btn primary" data-act="openReview" data-id="${t.id}">验收成果</button>` : ''}</div>
+    </div>
+  </div></main>`;
+}
+
+function renderDraftDetail(t) {
+  const d = t.draftData, g = groupOf(t);
+  return `<main class="page"><div class="inner">
+    ${crumbsHTML(t.title, g?.title)}
+    <div class="detail-head">
+      <div><h1>${esc(t.title)}</h1><div class="meta">草稿 · 待确认规划 · ${g ? `属于长计划「${esc(g.title)}」` : '独立计划'}</div></div>
+      <div class="detail-actions-top"><button class="btn" data-act="revise">修改方案</button></div>
+    </div>
+    <section class="sec"><h3>目标</h3><p>${esc(d.goal)}</p></section>
+    <section class="sec"><h3>完成标准</h3><ul class="plain-list">${d.criteria.map(c => `<li><span class="idx">○</span><span>${esc(c)}</span></li>`).join('')}</ul></section>
+    <section class="sec"><h3>拟执行步骤（${d.steps.length} 步）</h3><ul class="plain-list">${d.steps.map(([title,desc],i) => `<li><span class="idx">0${i+1}</span><div><div>${esc(title)}</div><small>${esc(desc)}</small></div></li>`).join('')}</ul></section>
+    <p class="muted-note" style="margin-top:16px">${esc(d.assumptions)} 时间暂未安排，确认规划后再确定步骤日期。</p>
+    <div class="foot-bar">
+      <button class="btn danger-text" data-act="askDeleteDraft" data-id="${t.id}">删除草稿</button>
+      <div class="right"><button class="btn" data-act="back">返回</button><button class="btn primary" data-act="confirmDraft" data-id="${t.id}">确认规划</button></div>
+    </div>
+  </div></main>`;
+}
+
+function sidePanelHTML() {
+  const t = S.sideId ? S.data.tasks[S.sideId] : null;
+  if (!t) return '';
+  const g = groupOf(t);
+  return `<aside class="side" aria-label="详情">
+    <div class="side-head"><span>详情</span><button class="text-btn" data-act="closeSide" aria-label="关闭">×</button></div>
+    <h3>${esc(t.title)}</h3>
+    <small>${t.draft ? '草稿 · 待确认' : isScheduled(t) ? `${shortD(t.s)} – ${shortD(t.e)}` : '日期待定'}</small>
+    <div style="margin-top:12px">
+      <div class="kv"><span>${t.draft ? '目标' : '当前进展'}</span><span>${esc(t.draft ? '减少无效追问' : (t.result || t.note))}</span></div>
+      <div class="kv"><span>所属计划</span><span>${g ? esc(g.title) : '独立计划'}</span></div>
+      <div class="kv"><span>前置条件</span><span>${g ? '所属长计划已就绪' : '无前置依赖'}</span></div>
+    </div>
+    <div class="side-actions">
+      ${t.ask ? `<button class="btn primary" data-act="openAsk" data-id="${t.id}">处理「${esc(t.question)}」</button>` : ''}
+      ${t.draft ? `<button class="btn primary" data-act="openDraftDetail" data-id="${t.id}">核对草稿</button>` : `<button class="btn" data-act="openTask" data-id="${t.id}">打开计划详情</button>`}
+    </div>
+  </aside>`;
+}
+
+function render() {
+  const r = S.route;
+  let pageHtml = '';
+  if (r.name === 'home') pageHtml = renderHome();
+  else if (r.name === 'group') { const g = S.data.groups.find(x => x.id === r.id); pageHtml = g ? renderGroup(g) : renderHome(); }
+  else if (r.name === 'plan') { const t = S.data.tasks[r.id]; pageHtml = t && !t.draft ? renderPlanDetail(t) : renderHome(); }
+  else if (r.name === 'draft') { const t = S.data.tasks[r.id]; pageHtml = t && t.draft ? renderDraftDetail(t) : renderHome(); }
+
+  app.innerHTML = `
+    <header class="top">
+      <div class="left"><button class="brand" data-act="backHome">Nido</button></div>
+      <div class="right"><button class="util" data-act="refresh">刷新</button><button class="util" data-act="noop">设置</button></div>
+    </header>
+    ${pageHtml}
+    ${sidePanelHTML()}
+  `;
+  const sel = document.getElementById('filterSel');
+  if (sel) { sel.value = S.filter; sel.onchange = e => { S.filter = e.target.value; render(); }; }
+
+  if (S.toast || S.deleted) {
+    const text = S.deleted ? `已删除「${esc(S.deleted.title)}」` : esc(S.toast);
+    const undoBtn = S.deleted ? `<button data-act="undoDelete">撤销</button>` : '';
+    const bar = document.createElement('div');
+    bar.className = 'toast'; bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span>${text}</span>${undoBtn}`;
+    app.appendChild(bar);
+    clearTimeout(render._t);
+    render._t = setTimeout(() => { S.toast = ''; S.deleted = null; render(); }, S.deleted ? 10000 : 2600);
+  }
+}
+
+// ---------------- 弹窗 ----------------
+function openDlg(html) {
+  closeMenu();
+  dlg.innerHTML = html;
+  if (!dlg.open) dlg.showModal();
+}
+function closeDlg() { if (dlg.open) dlg.close(); S.choice = ''; S.rejectNote = ''; S.modal = null; }
+
+function askDialog(id) {
+  const t = S.data.tasks[id];
+  S.choice = ''; S.modal = { kind:'ask', id };
+  openDlg(`<h2>${esc(t.question)}</h2>
+    <div class="ctx">${esc(groupOf(t)?.title || '独立计划')} · ${esc(t.title)}</div>
+    <div class="scope-box">
+      <div><span>暂停</span><span>邀请函印刷排版、下单与寄送</span></div>
+      <div><span>可继续</span><span>共读书目定稿、电子版邀请函正文</span></div>
+    </div>
+    <div class="opt-list">
+      <label class="opt"><input type="radio" name="choice" value="digital"><div><div class="opt-title">只用电子版邀请函</div><div class="opt-desc">1月4日完成，交付日期不变；确认后不会自动发送邀请。</div></div></label>
+      <label class="opt"><input type="radio" name="choice" value="print"><div><div class="opt-title">同时加印纸质版</div><div class="opt-desc">增加 2 天排版与打样，完成时间推迟到 1月6日；纸质数量需另行确认。</div></div></label>
+    </div>
+    <footer><button class="btn text-only" data-act="later">稍后决定</button><button class="btn" data-act="openTaskFromModal" data-id="${t.id}">查看详情</button><button class="btn primary" id="confirmAskBtn" data-act="applyAsk" data-id="${t.id}" disabled>确认决定</button></footer>`);
+}
+
+function reviewDialog(id) {
+  const t = S.data.tasks[id];
+  S.modal = { kind:'review', id };
+  openDlg(`<h2>验收：${esc(t.title)}</h2>
+    <div class="ctx">成果版本 v1 · 已核对摘要，尚未签收</div>
+    <section class="sec" style="padding:14px 0"><p style="font-size:14px">${esc(t.result)}</p></section>
+    <ul class="plain-list">
+      <li><span style="color:var(--ok)">✓</span><span>已核对两家报价单价与包含项目</span></li>
+      <li><span style="color:var(--ok)">✓</span><span>未发现隐性服务费条款</span></li>
+    </ul>
+    <p class="muted-note" style="margin-top:12px">签收只代表你认可这份成果，不会自动外发或下单。</p>
+    <textarea id="rejectInput" rows="2" placeholder="退回修改时填写具体意见（签收可不填）" aria-label="退回意见"></textarea>
+    <footer><button class="btn text-only" data-act="later">稍后</button><button class="btn" id="rejectBtn" data-act="rejectReview" data-id="${t.id}" disabled>附意见退回</button><button class="btn primary" data-act="signReview" data-id="${t.id}">签收成果</button></footer>`);
+}
+
+function deleteDraftDialog(id) {
+  const t = S.data.tasks[id];
+  S.modal = { kind:'delete', id };
+  openDlg(`<h2>删除草稿「${esc(t.title)}」？</h2>
+    <div class="scope-box">
+      <div><span>范围</span><span>仅这份草稿${groupOf(t) ? `，长计划「${esc(groupOf(t).title)}」和其他短计划不受影响` : '，不影响其他计划'}</span></div>
+      <div><span>运行状态</span><span>尚未确认执行，没有正在运行的任务</span></div>
+      <div><span>历史与文件</span><span>从你的草稿列表移除；底层审计记录与原始附件保留，不会删除电脑上的文件</span></div>
+    </div>
+    <p class="muted-note" style="margin-top:14px">删除后的 10 秒内可以撤销。</p>
+    <footer><button class="btn" data-act="later">取消</button><button class="btn primary" data-act="confirmDelete" data-id="${id}">删除草稿</button></footer>`);
+}
+
+function confirmPlan(id) {
+  const t = S.data.tasks[id];
+  if (!t || !t.draft) return;
+  delete t.draft;
+  t.datePending = true;
+  t.note = '已确认规划 · 待批准执行';
+  t.result = '规划已确认，尚未批准执行。可在此查看步骤并安排日期。';
+  t.s = null; t.e = null;
+  S.route = { name:'plan', id: t.id };
+  S.toast = '已确认规划，尚未批准执行';
+  render();
+}
+
+// ---------------- 菜单 ----------------
+function openMenu(id, btn) {
+  const t = S.data.tasks[id];
+  const rect = btn.getBoundingClientRect();
+  const left = Math.max(12, rect.right - 152);
+  const top = rect.bottom + 6;
+  layer.innerHTML = `<div class="pop-menu" role="menu">
+    ${t.draft ? `<button class="danger" data-m="deleteDraft" data-id="${id}" role="menuitem">删除草稿</button>`
+      : `<button data-m="archive" data-id="${id}" role="menuitem">归档</button><button class="danger" data-m="deletePlan" data-id="${id}" role="menuitem">删除计划</button>`}
+  </div>`;
+  const menuEl = layer.querySelector('.pop-menu');
+  menuEl.style.left = left + 'px';
+  menuEl.style.top = Math.min(top, innerHeight - menuEl.offsetHeight - 12) + 'px';
+}
+function closeMenu() { layer.innerHTML = ''; }
+
+layer.addEventListener('click', e => {
+  const btn = e.target.closest('[data-m]');
+  if (!btn) return;
+  const id = btn.dataset.id, act = btn.dataset.m;
+  closeMenu();
+  if (act === 'deleteDraft') deleteDraftDialog(id);
+  else if (act === 'deletePlan') {
+    const t = S.data.tasks[id];
+    openDlg(`<h2>删除计划「${esc(t.title)}」？</h2><p class="muted-note" style="margin-top:10px">归档只是从总览收起；删除后不再出现在计划列表。底层历史与已交付成果记录保留，外部文件不会被删除。</p><footer><button class="btn" data-act="later">取消</button><button class="btn primary" data-act="confirmDelete" data-id="${id}">删除计划</button></footer>`);
+  } else if (act === 'archive') {
+    const t = S.data.tasks[id];
+    if (t && !t.draft) { delete S.data.tasks[id]; S.data.groups.forEach(g => { g.children = g.children.filter(c => c !== id); }); S.data.rootOrder = S.data.rootOrder.filter(c => c !== id); S.toast = '已归档（可在筛选中查看已归档）'; render(); }
+  }
+});
+document.addEventListener('click', e => { if (!e.target.closest('.pop-menu') && !e.target.closest('[data-act="menu"]')) closeMenu(); });
+
+// ---------------- 全局交互 ----------------
+app.addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act, id = btn.dataset.id, val = btn.dataset.val;
+  const t = id ? S.data.tasks[id] : null;
+
+  switch (act) {
+    case 'menu': return openMenu(id, btn);
+    case 'openAsk': return askDialog(id);
+    case 'openReview': return reviewDialog(id);
+    case 'askDeleteDraft': return deleteDraftDialog(id);
+    case 'toggleGroup': { const g = S.data.groups.find(g => g.id === id); if (g) g.open = !g.open; return render(); }
+    case 'view': S.view = val; return render();
+    case 'shift': S.offset += Number(val); return render();
+    case 'today': S.offset = 0; return render();
+    case 'openGroup': case 'groupInfo': { S.sideId = null; S.route = { name:'group', id }; return render(); }
+    case 'openGroupByName': {
+      const g = S.data.groups.find(g => g.title === btn.dataset.name); if (g) { S.route = { name:'group', id:g.id }; render(); } return;
+    }
+    case 'openTask': {
+      if (!t) return;
+      S.sideId = null;
+      if (t.draft) S.route = { name:'draft', id };
+      else S.route = { name:'plan', id };
+      return render();
+    }
+    case 'openDraftDetail': S.sideId = null; S.route = { name:'draft', id }; return render();
+    case 'backHome': S.route = { name:'home', id:null }; S.sideId = null; return render();
+    case 'back': {
+      const cur = S.data.tasks[S.route.id];
+      if (cur?.parent && S.data.groups.some(g => g.id === cur.parent)) { S.route = { name:'group', id:cur.parent }; }
+      else S.route = { name:'home', id:null };
+      return render();
+    }
+    case 'closeSide': S.sideId = null; return render();
+    case 'confirmDraft': confirmPlan(id); return;
+    case 'revise': S.toast = '修改草稿：会在输入框中保留当前草稿目标供你补充意见'; render(); return;
+    case 'refresh': S.toast = '已回读最新状态'; render(); return;
+    case 'undoDelete': {
+      if (!S.deleted) return;
+      S.data.tasks[S.deleted.id] = S.deleted.item;
+      if (S.deleted.parentId) { const g = S.data.groups.find(g => g.id === S.deleted.parentId); if (g && !g.children.includes(S.deleted.id)) g.children.splice(S.deleted.idx, 0, S.deleted.id); }
+      else { S.data.rootOrder.splice(S.deleted.rootIdx, 0, S.deleted.id); }
+      S.deleted = null; S.toast = '已恢复草稿'; render(); return;
+    }
+    case 'noop': S.toast = '设置入口（本稿不展开）'; render(); return;
+  }
+});
+
+dlg.addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act, id = btn.dataset.id;
+  switch (act) {
+    case 'later': closeDlg(); render(); return;
+    case 'openTaskFromModal': { closeDlg(); S.route = { name:'plan', id }; render(); return; }
+    case 'applyAsk': {
+      if (!S.choice) return;
+      const t = S.data.tasks[id];
+      if (t) {
+        t.ask = false;
+        if (S.choice === 'print') { t.question = ''; t.note = '加印纸质版，正在排版'; t.sub = '加印纸质版，正在排版'; t.e = 9; }
+        else { t.question = ''; t.note = '准备电子版邀请函'; t.e = 7; }
+      }
+      closeDlg(); render(); return;
+    }
+    case 'signReview': {
+      const t = S.data.tasks[id]; if (t) { t.review = false; t.note = '已签收'; t.done = true; }
+      closeDlg(); render(); return;
+    }
+    case 'rejectReview': {
+      if (!S.rejectNote.trim()) return;
+      const t = S.data.tasks[id]; if (t) { t.review = false; t.pct = 50; t.note = '已退回修改：' + S.rejectNote.trim(); }
+      closeDlg(); render(); return;
+    }
+    case 'confirmDelete': {
+      const t = S.data.tasks[id]; if (!t) return;
+      const g = groupOf(t);
+      S.deleted = { id: t.id, title: t.title, item: t, parentId: t.parent || null, idx: g ? g.children.indexOf(id) : -1, rootIdx: S.data.rootOrder.indexOf(id) };
+      delete S.data.tasks[id];
+      if (g) g.children = g.children.filter(c => c !== id);
+      S.data.rootOrder = S.data.rootOrder.filter(c => c !== id);
+      closeDlg();
+      if (S.route.name === 'draft' && S.route.id === id) S.route = { name:'home', id:null };
+      render(); return;
+    }
+  }
+});
+dlg.addEventListener('change', e => {
+  if (e.target.name === 'choice') { S.choice = e.target.value; document.getElementById('confirmAskBtn').disabled = false; }
+});
+dlg.addEventListener('input', e => {
+  if (e.target.id === 'rejectInput') { S.rejectNote = e.target.value; const b = document.getElementById('rejectBtn'); if (b) b.disabled = !S.rejectNote.trim(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeMenu(); if (S.sideId) { S.sideId = null; render(); } }
+});
+
+// 初始展示位置（用于在画板上直接展示特定界面）
+if (initialRoute === 'longCore') S.route = { name:'group', id:'gc' };
+if (initialRoute === 'draftChild') S.route = { name:'draft', id:'kc2' };
+if (initialRoute === 'draftSolo') S.route = { name:'draft', id:'d-solo' };
+if (initialRoute === 'draftMinimal') S.route = { name:'draft', id:'d1' };
+if (dataset === 'minimal') S.view = 'gantt';
+render();
+if (initialOverlay === 'decision') askDialog('b2');
+if (initialOverlay === 'deleteDraft') deleteDraftDialog('d-solo');
+</script>
+</body>
+</html>
